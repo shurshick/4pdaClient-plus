@@ -3,10 +3,10 @@
   "versions": [
     {
       "name": "release",
-      "ver": "3.7.0",
-      "versionCode": 689,
-      "apk": "https://github.com/shurshick/4pdaClient-plus/releases/download/v3.7.0/ForPDA_3.7.0-release.apk",
-      "info": "Обновлён интерфейс, добавлена нижняя навигация, светлая и тёмная темы. Ускорена загрузка тем форума и добавлен повтор запроса при сетевой ошибке."
+      "ver": "3.7.1",
+      "versionCode": 690,
+      "apk": "https://github.com/shurshick/4pdaClient-plus/releases/download/v3.7.1/ForPDA_3.7.1-release.apk",
+      "info": "Исправлено скачивание вложений форума, добавлен повтор запроса ссылки при сетевой ошибке."
     }
   ]
 }
