@@ -1,50 +1,46 @@
-﻿4pdaClient
-==========
-Неофициальный android-клиент для сайта 4pda.ru
+# ForPDA
 
-<a href="https://f-droid.org/app/org.softeg.slartus.forpdaplus"><img src="https://f-droid.org/badge/get-it-on-ru.png" alt="Получить его от F-Droid" height="100"></a>
+[![Последний релиз](https://img.shields.io/github/v/release/shurshick/4pdaClient-plus)](https://github.com/shurshick/4pdaClient-plus/releases/latest)
+[![Android build](https://github.com/shurshick/4pdaClient-plus/actions/workflows/android.yml/badge.svg?branch=modernization)](https://github.com/shurshick/4pdaClient-plus/actions/workflows/android.yml)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE.txt)
 
-Обсуждение программы по адресу:
-http://4pda.ru/forum/index.php?showtopic=271502
+Неофициальный Android-клиент сайта 4PDA. Продолжение проекта [4pdaClient-plus](https://github.com/slartus/4pdaClient-plus) с обновлённой поддержкой Android, оптимизированной загрузкой данных и сохранением привычного интерфейса.
 
-Замечания, предложения, помощь приветствуются
+**[Скачать APK последней версии](https://github.com/shurshick/4pdaClient-plus/releases/latest)**
 
+## Возможности
 
-Используемые библиотеки:
-------
-    android-pinch   http://code.google.com/p/android-pinch/
-    apache
-    Android-PullToRefresh   https://github.com/chrisbanes/Android-PullToRefresh
-    ActionBar-PullToRefresh https://github.com/chrisbanes/ActionBar-PullToRefresh
-    Android SQLiteAssetHelper   https://github.com/jgilfelt/android-sqlite-asset-helper
-    NewQuickAction3D    https://github.com/lorensiuswlt/NewQuickAction3D
-    jsoup   http://jsoup.org/
-    Universal Image Loader for Android  https://github.com/nostra13/Android-Universal-Image-Loader
-    Paper   https://github.com/pilgr/Paper
-    okhttp3 https://square.github.io/okhttp/
-    PhotoView   https://github.com/chrisbanes/PhotoView
-    Nine Old Androids   https://github.com/JakeWharton/NineOldAndroids
-    Material Dialogs    https://github.com/afollestad/material-dialogs
-    CircleImageView https://github.com/hdodenhof/CircleImageView
-    https://github.com/d-tarasov/android-intents
-    Picasso https://github.com/square/picasso
-License
--------
+- Новости 4PDA, статьи, изображения и комментарии.
+- Форум, темы, поиск, избранное и подписки.
+- Работа с аккаунтом, личными сообщениями QMS и вложениями.
+- Настройки внешнего вида, закладки и уведомления.
+- Локальный кеш разделов форума.
 
-    Copyright 2014 Artem Slinkin <slartus@gmail.com>
-    
-    Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
+Все функции доступны без проверки лицензии приложения. Для действий от имени пользователя требуется аккаунт 4PDA.
 
-       http://www.apache.org/licenses/LICENSE-2.0
+## Установка и обновление
 
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+Поддерживаются Android 5.0 (API 21) и новее. Текущая версия ориентирована на Android 15 (API 35), запуск также проверен на Android 16.
 
-Contacts
--------
-    e-mail: slartus@gmail.com
+1. Откройте [последний релиз](https://github.com/shurshick/4pdaClient-plus/releases/latest) и скачайте файл `ForPDA_…-release.apk` из раздела Assets.
+2. Откройте APK на телефоне. При необходимости разрешите установку приложений из выбранного источника.
+3. Установите приложение или обновите уже установленную подписанную версию этого форка.
+
+Идентификатор приложения форка — `io.github.shurshick.forpda`. Оригинальный клиент можно оставить на телефоне. Его данные автоматически в форк не переносятся.
+
+## Документация
+
+- [История изменений](CHANGELOG.md)
+- [Сборка из исходников и выпуск релиза](docs/BUILD.md)
+- [Проверки и известные ограничения](docs/TESTING.md)
+- [Сообщить об ошибке или предложить улучшение](https://github.com/shurshick/4pdaClient-plus/issues)
+
+При сообщении об ошибке укажите версию ForPDA, версию Android, модель устройства и шаги для воспроизведения. Пароли, cookies и личную переписку прикладывать не нужно.
+
+## Авторы и лицензия
+
+Исходный проект создан Артёмом Слинкиным ([slartus](https://github.com/slartus)). Форк поддерживается в репозитории [shurshick/4pdaClient-plus](https://github.com/shurshick/4pdaClient-plus).
+
+Copyright 2014 Artem Slinkin <slartus@gmail.com>.
+
+Исходный код распространяется по лицензии [Apache License 2.0](LICENSE.txt).
