@@ -1286,36 +1286,9 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            if (org.softeg.slartus.forpdacommon.HtmlOutUtils.dispatchLegacyLink(url, new ForPdaWebInterface(ThemeFragment.this)))
+                return true;
             if (!startsWith(url, mUrl) && !mLoadingFinished) {
-                if (url.contains("HTMLOUT.ru")) {
-                    Uri uri = Uri.parse(url);
-                    try {
-                        String function = uri.getPathSegments().get(0);
-                        String query = uri.getQuery();
-                        @SuppressWarnings("rawtypes")
-                        Class[] parameterTypes = null;
-                        String[] parameterValues = new String[0];
-                        if (!TextUtils.isEmpty(query)) {
-                            Matcher m = Pattern.compile("(.*?)=(.*?)(&|$)").matcher(url);
-                            ArrayList<String> objs = new ArrayList<>();
-
-                            while (m.find()) {
-                                objs.add(Uri.decode(m.group(2)));
-                            }
-                            parameterValues = new String[objs.size()];
-
-                            parameterTypes = new Class[objs.size()];
-                            for (int i = 0; i < objs.size(); i++) {
-                                parameterTypes[i] = String.class;
-                                parameterValues[i] = objs.get(i);
-                            }
-                        }
-                        ThemeFragment.class.getMethod(function, parameterTypes).invoke(getMainActivity(), parameterValues);
-                    } catch (Exception e) {
-                        AppLog.eToast(getMainActivity(), e);
-                    }
-                    return true;
-                }
                 mUrl = null;
                 onPageStarted(view, url, null);
             }

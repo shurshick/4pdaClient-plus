@@ -28,7 +28,6 @@ import org.softeg.slartus.forpdaplus.common.AppLog;
 import org.softeg.slartus.forpdaplus.common.IntentChooser;
 
 import java.lang.ref.WeakReference;
-import java.net.HttpCookie;
 
 import ru.slartus.http.Http;
 
@@ -86,10 +85,7 @@ public class DownloadsService {
 
 
     private static void systemDownload(Context context, String fileName, String url) {
-        StringBuilder cookiesString = new StringBuilder();
-        for (HttpCookie cookie : Client.getInstance().getCookies()) {
-            cookiesString.append(cookie.getName()).append("=").append(cookie.getValue()).append(";");
-        }
+        String cookiesString = Http.Companion.getInstance().cookieHeaderForUrl(url);
 
         DownloadManager dm = (DownloadManager) context.getSystemService(IntentService.DOWNLOAD_SERVICE);
         assert dm != null;
@@ -97,8 +93,8 @@ public class DownloadsService {
         DownloadManager.Request request =
                 new DownloadManager.Request(Uri.parse(url))
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                        .addRequestHeader("Cookie", cookiesString.toString())
                         .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+        if (!cookiesString.isEmpty()) request.addRequestHeader("Cookie", cookiesString);
         request.allowScanningByMediaScanner();
 
         dm.enqueue(request);

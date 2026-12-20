@@ -36,7 +36,7 @@ public class TopicsHistoryTable {
 
 
             if (c.moveToFirst()) {
-                return c.getString(c.getColumnIndex(COLUMN_URL));
+                return c.getString(c.getColumnIndexOrThrow(COLUMN_URL));
             }
 
         } finally {
@@ -69,7 +69,7 @@ public class TopicsHistoryTable {
                 int columnDescriptionIndex = c.getColumnIndex(TopicsTable.COLUMN_DESCRIPTION);
                 int columnForumIdIndex = c.getColumnIndex(TopicsTable.COLUMN_FORUM_ID);
                 int columnDateTimeIndex = c.getColumnIndex(COLUMN_DATETIME);
-                int columnUrlIndex = c.getColumnIndex(COLUMN_URL);
+                int columnUrlIndex = c.getColumnIndexOrThrow(COLUMN_URL);
                 //  int columnForumTitleIndex = c.getColumnIndex("ForumTitle");
                 do {
                     String id = c.getString(columnIdIndex);

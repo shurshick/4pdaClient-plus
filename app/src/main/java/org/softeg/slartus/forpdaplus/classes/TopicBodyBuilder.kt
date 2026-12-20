@@ -1,6 +1,7 @@
 package org.softeg.slartus.forpdaplus.classes
 
 import android.text.TextUtils
+import org.json.JSONObject
 import org.softeg.slartus.forpdacommon.HtmlOutUtils
 import org.softeg.slartus.forpdaplus.App
 import org.softeg.slartus.forpdaplus.Client
@@ -53,9 +54,12 @@ class TopicBodyBuilder(
     }
 
     override fun addScripts() {
-        if (m_UrlParams != null) m_Body.append("<script type=\"text/javascript\">window.FORPDA_POST = \"")
-            .append(m_UrlParams.replaceFirst("(?:^|\\n)[\\s\\S]*?(#.*|anchor=.*)".toRegex(), "$1"))
-            .append("\";</script>\n")
+        if (m_UrlParams != null) {
+            val anchor = m_UrlParams.replaceFirst("(?:^|\\n)[\\s\\S]*?(#.*|anchor=.*)".toRegex(), "$1")
+            m_Body.append("<script type=\"text/javascript\">window.FORPDA_POST = ")
+                .append(JSONObject.quote(anchor).replace("<", "\\u003c"))
+                .append(";</script>\n")
+        }
         super.addScripts()
         m_Body.append("<script type=\"text/javascript\" src=\"file:///android_asset/topic.js\"></script>\n")
     }
@@ -121,15 +125,15 @@ class TopicBodyBuilder(
             .append(" style=\"position: absolute; width: 100%; margin-top:-$ACTIONBAR_TOP_MARGIN;left: 0;\" ")
             .append(" id=\"entry${post.id}\" ")
             .append(" post-author-id=\"${post.userId}\" ")
-            .append(" post-author=\"${post.nick}\" ")
-            .append(" post-date=\"${post.date}\" ")
+            .append(" post-author=\"${TextUtils.htmlEncode(post.nick.orEmpty())}\" ")
+            .append(" post-date=\"${TextUtils.htmlEncode(post.date.orEmpty())}\" ")
             .append("></div>\n")
         m_Body
             .append("<div class=\"post_container\" name=\"del${post.id}\"")
             .append(" post-id=\"${post.id}\" ")
             .append(" post-author-id=\"${post.userId}\" ")
-            .append(" post-author=\"${post.nick}\" ")
-            .append(" post-date=\"${post.date}\" ")
+            .append(" post-author=\"${TextUtils.htmlEncode(post.nick.orEmpty())}\" ")
+            .append(" post-date=\"${TextUtils.htmlEncode(post.date.orEmpty())}\" ")
             .append(">")
         addPostHeader(m_Body, post)
         //m_Body.append("<div id=\"msg").append(post.getId()).append("\" name=\"msg").append(post.getId()).append("\">");
@@ -174,7 +178,7 @@ class TopicBodyBuilder(
                 if (TextUtils.isEmpty(topic!!.description)) "" else "<span class=\"comma\">, </span>" + topic!!.description
             return ("<div class=\"topic_title_post\"><a href=\"https://${HostHelper.host}/forum/index.php?showtopic="
                     + topic!!.id
-                    + (if (TextUtils.isEmpty(m_UrlParams)) "" else "&$m_UrlParams") + "\">"
+                    + (if (TextUtils.isEmpty(m_UrlParams)) "" else "&amp;${TextUtils.htmlEncode(m_UrlParams.orEmpty())}") + "\">"
                     + "<span class=\"name\">" + topic!!.title + "</span>"
                     + (if (HtmlPreferences.isFullThemeTitle()) "<span class=\"description\">$desc</span>" else "") + "</a></div>\n")
         }

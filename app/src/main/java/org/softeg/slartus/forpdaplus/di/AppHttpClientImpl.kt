@@ -7,8 +7,8 @@ import ru.slartus.http.Http
 import javax.inject.Inject
 
 class AppHttpClientImpl @Inject constructor() : AppHttpClient {
-    override suspend fun performGet(url: String): String = withContext(Dispatchers.IO) {
-        return@withContext Http.instance.performGet(url).responseBody
+    override suspend fun performGet(url: String, timeoutMillis: Long): String = withContext(Dispatchers.IO) {
+        return@withContext Http.instance.performGet(url, timeoutMillis).responseBody
     }
 
     override suspend fun performGetDesktopVersion(url: String): String =

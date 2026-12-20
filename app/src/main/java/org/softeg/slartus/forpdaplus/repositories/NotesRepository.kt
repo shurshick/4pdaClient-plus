@@ -30,23 +30,21 @@ class NotesRepository private constructor() {
             successAction: () -> Unit,
             errorAction: (ex: Throwable) -> Unit
         ) {
-            InternetConnection.instance.loadDataOnInternetConnected({
-                GlobalScope.launch(Dispatchers.IO) {
-                    try {
-                        val url = getUrl(baseUrl, "get")
-                        val response = Client.getInstance().performGet(url).responseBody
-                        parseNotes(response)
+            GlobalScope.launch(Dispatchers.IO) {
+                try {
+                    val url = getUrl(baseUrl, "get")
+                    val response = Client.getInstance().performGet(url).responseBody
+                    parseNotes(response)
 
-                        withContext(Dispatchers.Main) {
-                            successAction()
-                        }
-                    } catch (ex: Throwable) {
-                        withContext(Dispatchers.Main) {
-                            errorAction(ex)
-                        }
+                    withContext(Dispatchers.Main) {
+                        successAction()
+                    }
+                } catch (ex: Throwable) {
+                    withContext(Dispatchers.Main) {
+                        errorAction(ex)
                     }
                 }
-            })
+            }
         }
 
         private fun getUrl(baseUrl: String, action: String): String {
@@ -94,20 +92,18 @@ class NotesRepository private constructor() {
                 }
             }
         } else {
-            InternetConnection.instance.loadDataOnInternetConnected({
-                GlobalScope.launch(Dispatchers.IO) {
-                    try {
-                        val url = getUrl("get")
-                        val response = Client.getInstance().performGet(url).responseBody
-                        notesSubject.onNext(parseNotes(response))
-                    } catch (ex: Throwable) {
-                        notesSubject.onNext(notesSubject.value ?: emptyList())
-                        withContext(Dispatchers.Main) {
-                            AppLog.e(ex)
-                        }
+            GlobalScope.launch(Dispatchers.IO) {
+                try {
+                    val url = getUrl("get")
+                    val response = Client.getInstance().performGet(url).responseBody
+                    notesSubject.onNext(parseNotes(response))
+                } catch (ex: Throwable) {
+                    notesSubject.onNext(notesSubject.value ?: emptyList())
+                    withContext(Dispatchers.Main) {
+                        AppLog.e(ex)
                     }
                 }
-            })
+            }
         }
     }
 
@@ -118,26 +114,24 @@ class NotesRepository private constructor() {
             }
             load()
         } else {
-            InternetConnection.instance.loadDataOnInternetConnected({
-                GlobalScope.launch(Dispatchers.IO) {
-                    try {
-                        val uriBuilder = Uri.parse(apiUrl).buildUpon()
-                        uriBuilder.appendQueryParameter("action", "del")
-                        uriBuilder.appendQueryParameter("id", id)
-                        val url = uriBuilder.build().toString()
-                        val response = Client.getInstance().performGet(url).responseBody
-                        notesSubject.onNext(parseNotes(response))
-                    } catch (ex: Throwable) {
-                        notesSubject.onNext(notesSubject.value ?: emptyList())
-                        AppLog.e(
-                            Exception(
-                                "notes delete:" + (ex.localizedMessage
-                                    ?: ex.message), ex
-                            )
+            GlobalScope.launch(Dispatchers.IO) {
+                try {
+                    val uriBuilder = Uri.parse(apiUrl).buildUpon()
+                    uriBuilder.appendQueryParameter("action", "del")
+                    uriBuilder.appendQueryParameter("id", id)
+                    val url = uriBuilder.build().toString()
+                    val response = Client.getInstance().performGet(url).responseBody
+                    notesSubject.onNext(parseNotes(response))
+                } catch (ex: Throwable) {
+                    notesSubject.onNext(notesSubject.value ?: emptyList())
+                    AppLog.e(
+                        Exception(
+                            "notes delete:" + (ex.localizedMessage
+                                ?: ex.message), ex
                         )
-                    }
+                    )
                 }
-            })
+            }
         }
     }
 
@@ -160,44 +154,42 @@ class NotesRepository private constructor() {
             }
 
         } else {
-            InternetConnection.instance.loadDataOnInternetConnected({
-                GlobalScope.launch(Dispatchers.IO) {
-                    try {
-                        val uriBuilder = Uri.parse(apiUrl).buildUpon()
-                        uriBuilder.appendQueryParameter("action", "ins")
+            GlobalScope.launch(Dispatchers.IO) {
+                try {
+                    val uriBuilder = Uri.parse(apiUrl).buildUpon()
+                    uriBuilder.appendQueryParameter("action", "ins")
 
-                        val gson = GsonBuilder()
-                            .setDateFormat("yyyy.MM.dd HH:mm:ss")
-                            .create()
-                        val note = Note().apply {
-                            Title = title
-                            Body = body
-                            Url = url
-                            TopicId = topicId.toString()
-                            Topic = topic
-                            PostId = postId
-                            UserId = userId
-                            User = user
-                            Date = Date()
-                        }
-
-                        val requestUrl = uriBuilder.build().toString()
-                        val response = Client.getInstance()
-                            .performPost(requestUrl, gson.toJson(note)).responseBody
-                        notesSubject.onNext(parseNotes(response))
-
-                        action()
-                    } catch (ex: Throwable) {
-                        notesSubject.onNext(notesSubject.value ?: emptyList())
-                        AppLog.e(
-                            Exception(
-                                "notes insert:" + (ex.localizedMessage
-                                    ?: ex.message), ex
-                            )
-                        )
+                    val gson = GsonBuilder()
+                        .setDateFormat("yyyy.MM.dd HH:mm:ss")
+                        .create()
+                    val note = Note().apply {
+                        Title = title
+                        Body = body
+                        Url = url
+                        TopicId = topicId.toString()
+                        Topic = topic
+                        PostId = postId
+                        UserId = userId
+                        User = user
+                        Date = Date()
                     }
+
+                    val requestUrl = uriBuilder.build().toString()
+                    val response = Client.getInstance()
+                        .performPost(requestUrl, gson.toJson(note)).responseBody
+                    notesSubject.onNext(parseNotes(response))
+
+                    action()
+                } catch (ex: Throwable) {
+                    notesSubject.onNext(notesSubject.value ?: emptyList())
+                    AppLog.e(
+                        Exception(
+                            "notes insert:" + (ex.localizedMessage
+                                ?: ex.message), ex
+                        )
+                    )
                 }
-            })
+            }
         }
     }
 

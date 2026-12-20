@@ -187,7 +187,7 @@ abstract class BaseListFragment : BaseBrickFragment(), AdapterView.OnItemClickLi
 
     protected open fun createAdapter(): BaseAdapter {
         return ListAdapter(
-            activity!!,
+            requireActivity(),
             mData,
             GeneralFragment.getPreferences().getBoolean("showSubMain", false)
         )

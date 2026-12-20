@@ -356,35 +356,8 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, final String url) {
 
-            if (url.contains("HTMLOUT.ru")) {
-                Uri uri = Uri.parse(url);
-                try {
-                    String function = uri.getPathSegments().get(0);
-                    String query = uri.getQuery();
-                    Class[] parameterTypes = null;
-                    String[] parameterValues = new String[0];
-                    if (!TextUtils.isEmpty(query)) {
-                        Matcher m = Pattern.compile("(.*?)=(.*?)(&|$)").matcher(query);
-                        ArrayList<String> objs = new ArrayList<>();
-
-                        while (m.find()) {
-                            objs.add(m.group(2));
-                        }
-                        parameterValues = new String[objs.size()];
-                        parameterTypes = new Class[objs.size()];
-                        for (int i = 0; i < objs.size(); i++) {
-                            parameterTypes[i] = String.class;
-                            parameterValues[i] = objs.get(i);
-                        }
-                    }
-                    Method method = this.getClass().getMethod(function, parameterTypes);
-
-                    method.invoke(getMainActivity(), parameterValues);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+            if (org.softeg.slartus.forpdacommon.HtmlOutUtils.dispatchLegacyLink(url, SearchPostFragment.this))
                 return true;
-            }
 
             IntentActivity.tryShowUrl((Activity) getContext(), mHandler, url, true, false);
 

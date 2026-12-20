@@ -1,62 +1,30 @@
 package ru.slartus.http.prefs
 
-import java.io.*
-import java.nio.channels.FileLock
-import java.nio.channels.OverlappingFileLockException
+import android.util.AtomicFile
+import java.io.File
+import java.io.IOException
 
 object MBFileUtils {
-
-    fun fileExists(filePath: String): Boolean {
-        return File(filePath).exists()
-    }
+    fun fileExists(filePath: String): Boolean =
+        File(filePath).exists() || File("$filePath.bak").exists()
 
     @Throws(IOException::class)
-    fun createFile(filePath: String, content: String) {
-        File(filePath).createNewFile()
-        writeToFile(content, filePath)
-    }
+    fun createFile(filePath: String, content: String) = writeToFile(content, filePath)
 
     @Throws(IOException::class)
-    fun readFile(filePath: String): String {
-        val file = File(filePath)
-        val length = file.length().toInt()
-
-        val bytes = ByteArray(length)
-
-        val `in` = FileInputStream(file)
-        `in`.use {
-            it.read(bytes)
-        }
-
-        return String(bytes)
-    }
+    fun readFile(filePath: String): String =
+        AtomicFile(File(filePath)).readFully().toString(Charsets.UTF_8)
 
     @Throws(IOException::class)
     fun writeToFile(content: String, filePath: String) {
-        var writed = false
-        do {
-            try {
-                val stream = FileOutputStream(filePath)
-                val lock = stream.channel.lock()
-                try {
-                    stream.use {
-                        it.write(content.toByteArray())
-                        writed = true
-                    }
-                } finally {
-                    lock.release()
-                }
-            }catch (ofle:OverlappingFileLockException){
-                try {
-                    // Wait a bit
-                    Thread.sleep(10)
-                } catch (ex: InterruptedException) {
-                    throw InterruptedIOException("Interrupted waiting for a file lock.")
-                }
-
-            }
-
-        } while (!writed)
-
+        val file = AtomicFile(File(filePath))
+        val stream = file.startWrite()
+        try {
+            stream.write(content.toByteArray(Charsets.UTF_8))
+            file.finishWrite(stream)
+        } catch (ex: Throwable) {
+            file.failWrite(stream)
+            throw ex
+        }
     }
 }

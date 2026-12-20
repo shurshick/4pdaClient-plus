@@ -47,6 +47,7 @@ class ForumViewModel @Inject constructor(
     private var items = emptyList<ForumItemModel>()
     private var crumbs = emptyList<ForumItemModel>()
     private var userLogined = false
+    private var manualRefresh = false
 
     var forumId: String? = state.get(ForumFragment.FORUM_ID_KEY)
         set(value) {
@@ -55,7 +56,7 @@ class ForumViewModel @Inject constructor(
         }
 
     init {
-        reload()
+        reload(false)
         viewModelScope.launch {
             launch(errorHandler) {
                 forumRepository.forum
@@ -74,6 +75,7 @@ class ForumViewModel @Inject constructor(
                         }
 
                         refreshDataState(false)
+                        if (rawItems.isNotEmpty() && !manualRefresh) _loading.value = false
                     }
             }
             launch(errorHandler) {
@@ -92,13 +94,16 @@ class ForumViewModel @Inject constructor(
         refreshDataState(false)
     }
 
-    fun reload() {
+    fun reload(force: Boolean = true) {
+        if (force && manualRefresh) return
         viewModelScope.launch(errorHandler) {
-            _loading.value = true
+            if (force) manualRefresh = true
+            _loading.value = force || items.isEmpty()
             try {
-                forumRepository.load()
+                forumRepository.load(force)
             } finally {
-                _loading.value = false
+                if (force) manualRefresh = false
+                if (!manualRefresh) _loading.value = false
             }
         }
     }

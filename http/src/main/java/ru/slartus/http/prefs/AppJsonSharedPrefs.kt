@@ -4,9 +4,15 @@ import org.json.JSONException
 import org.json.JSONObject
 
 import java.io.IOException
+import java.util.concurrent.Executors
 
 class AppJsonSharedPrefs(internal var filePath: String) : IPreferences {
     private val sync = Any()
+    private val writer = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "cookie-store-writer").apply { isDaemon = true }
+    }
+    private var dirty = false
+    private var scheduled = false
     override fun getAll(): MutableMap<String, *>? {
         val map = HashMap<String, String?>()
         synchronized(sync) {
@@ -26,26 +32,19 @@ class AppJsonSharedPrefs(internal var filePath: String) : IPreferences {
         reload()
     }
 
-    fun reload(){
+    fun reload() = synchronized(sync) {
         try {
             if (!MBFileUtils.fileExists(filePath)) {
-                // this is important for the first time
-                MBFileUtils.createFile(filePath, "{}") // put empty json object
+                MBFileUtils.createFile(filePath, "{}")
             }
-            val json = MBFileUtils.readFile(filePath)
-            try {
-                mJSONObject = JSONObject(json)
-            } catch (e: JSONException) {
-                mJSONObject = JSONObject("{}")
-                apply()
-            }
-
-        } catch (e: Exception) {
-            e.printStackTrace()
+            mJSONObject = JSONObject(MBFileUtils.readFile(filePath))
+        } catch (ex: Exception) {
+            mJSONObject = JSONObject()
+            ex.printStackTrace()
         }
     }
 
-    override fun contains(key: String) = mJSONObject?.has(key) ?: false
+    override fun contains(key: String) = synchronized(sync) { mJSONObject?.has(key) ?: false }
 
     override fun getInt(key: String, defValue: Int) = tryParseInt(getContentByKey(key), defValue)
 
@@ -93,19 +92,33 @@ class AppJsonSharedPrefs(internal var filePath: String) : IPreferences {
         putBoolean(key, value)
     }
 
-    private fun commit() {
-        if (mJSONObject == null) return
+    fun apply() {
         synchronized(sync) {
-            try {
-                MBFileUtils.writeToFile(mJSONObject!!.toString(), filePath)
-            } catch (e: IOException) {
-                e.printStackTrace()
+            dirty = true
+            if (scheduled) return
+            scheduled = true
+        }
+        writer.execute {
+            while (true) {
+                val content = synchronized(sync) {
+                    if (!dirty) {
+                        scheduled = false
+                        return@execute
+                    }
+                    dirty = false
+                    mJSONObject?.toString() ?: "{}"
+                }
+                try {
+                    MBFileUtils.writeToFile(content, filePath)
+                } catch (ex: IOException) {
+                    ex.printStackTrace()
+                }
             }
         }
     }
 
-    fun apply() {
-        MBThreadUtils.doOnBackground(Runnable { commit() })
+    fun flush() {
+        writer.submit {}.get()
     }
 
     private fun getContentByKey(key: String): String? {

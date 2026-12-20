@@ -22,7 +22,7 @@ jobs:
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
       - name: Build and test
-        run: bash ./gradlew :app:assembleRelDebug testDebugUnitTest :app:testRelDebugUnitTest
+        run: bash ./gradlew :app:assembleRelDebug testDebugUnitTest :app:testRelDebugUnitTest :app:lintRelRelease lintDebug
       - uses: actions/upload-artifact@v7
         with:
           name: ForPDA-debug

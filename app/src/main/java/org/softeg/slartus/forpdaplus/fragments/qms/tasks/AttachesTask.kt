@@ -26,7 +26,7 @@ class AttachesTask internal constructor(
     qmsChatFragment: QmsChatFragment,
     private val attachFilePaths: List<Uri>
 ) : AsyncTask<String, Pair<String, Long>, Boolean>() {
-    private val dialog: MaterialDialog = MaterialDialog.Builder(qmsChatFragment.context!!)
+    private val dialog: MaterialDialog = MaterialDialog.Builder(qmsChatFragment.requireContext())
         .progress(true, 0)
         .content(R.string.sending_file)
         .build()

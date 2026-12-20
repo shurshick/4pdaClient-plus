@@ -21,7 +21,7 @@ class SendTask internal constructor(
 ) : AsyncTask<ArrayList<String>, Void, Boolean>() {
     private val dialog = MaterialDialog.Builder(qmsChatFragment.requireContext())
         .progress(true, 0)
-        .content(qmsChatFragment.context!!.getString(R.string.sending_message))
+        .content(qmsChatFragment.requireContext().getString(R.string.sending_message))
         .build()
     private var chatBody: String? = null
     private var ex: Throwable? = null

@@ -206,7 +206,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
 
 
         try {
-            val args = arguments!!
+            val args = requireArguments()
             val forumId = args.getString("forumId")!!
             val topicId = args.getString("themeId")!!
             val postId = args.getString("postId")!!
@@ -279,7 +279,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
     private fun confirmSendMail(): Single<Boolean> {
         val result = SingleSubject.create<Boolean>()
         if (Preferences.Topic.confirmSend) {
-            val dialog = MaterialDialog.Builder(context!!)
+            val dialog = MaterialDialog.Builder(requireContext())
                 .title(R.string.is_sure)
                 .content(R.string.confirm_sending)
                 .positiveText(R.string.ok)
@@ -445,7 +445,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
                 }
                 val items = listItems.toTypedArray<CharSequence>()
                 val str = StringBuilder()
-                MaterialDialog.Builder(context!!)
+                MaterialDialog.Builder(requireContext())
                     .title(R.string.add_in_spoiler)
                     .positiveText(R.string.add)
                     .negativeText(R.string.cancel)
@@ -480,7 +480,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
 
     private fun startAddAttachment() {
         if (ContextCompat.checkSelfPermission(
-                activity!!,
+                requireActivity(),
                 Manifest.permission.WRITE_EXTERNAL_STORAGE
             ) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -488,7 +488,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
             return
         }
         val items = arrayOf<CharSequence>(getString(R.string.file), getString(R.string.image))
-        MaterialDialog.Builder(context!!)
+        MaterialDialog.Builder(requireContext())
             .items(*items)
             .itemsCallback { _, _, i, _ ->
                 when (i) {

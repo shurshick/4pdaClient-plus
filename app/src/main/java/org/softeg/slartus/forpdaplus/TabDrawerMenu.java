@@ -81,7 +81,7 @@ public class TabDrawerMenu {
         DrawerLayout.LayoutParams params = (DrawerLayout.LayoutParams) mDrawer.getLayoutParams();
         params.width = (int) dpWidth;
         if ("right".equals(Preferences.System.getDrawerMenuPosition())) {
-            params.gravity = Gravity.START;
+            params.gravity = GravityCompat.START;
             mDrawerLayout.setDrawerShadow(R.drawable.drawer_shadow_start, GravityCompat.START);
         } else {
             mDrawerLayout.setDrawerShadow(R.drawable.drawer_shadow_end, GravityCompat.END);

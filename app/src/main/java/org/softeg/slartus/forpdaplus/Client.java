@@ -89,7 +89,7 @@ public class Client implements IHttpClient {
         boolean pass_hash = false;
         boolean member = false;
 
-        for (HttpCookie cookie : Http.Companion.getInstance().getCookieStore().getCookies()) {
+        for (HttpCookie cookie : Http.Companion.getInstance().getCookieStore().get(java.net.URI.create("https://" + HostHelper.getHost() + "/forum/"))) {
             if (!session && cookie.getName().equals("session_id"))
                 session = true;
             else if (!pass_hash && cookie.getName().equals("pass_hash"))
@@ -190,21 +190,7 @@ public class Client implements IHttpClient {
 
     public void showLoginForm(Context mContext) {
         try {
-
-            final LoginDialog loginDialog = new LoginDialog(mContext);
-
-            MaterialDialog dialog = new MaterialDialog.Builder(mContext)
-                    .title(R.string.login)
-                    .customView(loginDialog.getView(), true)
-                    .positiveText(R.string.login)
-                    .negativeText(R.string.cancel)
-                    .onPositive((dialog1, which) -> loginDialog.connect())
-                    .build();
-            Window window = dialog.getWindow();
-            assert window != null;
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            dialog.show();
-
+            LoginDialog.showDialog(mContext);
         } catch (Exception ex) {
             AppLog.e(mContext, ex);
         }
@@ -232,21 +218,21 @@ public class Client implements IHttpClient {
 
     Boolean login(String login, String password, Boolean privacy,
                   String capVal, String capTime, String capSig) throws Exception {
-        Http.Companion.getInstance().getCookieStore().removeAll();
-
         LoginResult loginResult = ProfileApi.login(login, password, privacy, capVal, capTime, capSig);
-        boolean logined = UserInfoRepositoryImpl.Companion.getInstance().getLogined();
-
+        boolean logined = loginResult.isSuccess();
         m_LoginFailedReason = logined ? null : loginResult.getLoginError();
-
-        if (logined)
-            UserInfoRepositoryImpl.Companion.getInstance().setName(loginResult.getUserLogin().toString());
-        m_K = loginResult.getK().toString();
-
-        Http.Companion.getInstance().getCookieStore().addCustom("4pda.User", UserInfoRepositoryImpl.Companion.getInstance().getName());
-        Http.Companion.getInstance().getCookieStore().addCustom("4pda.K", m_K);
-
-
+        if (logined) {
+            UserInfoRepositoryImpl.Companion.getInstance().setLoggedIn(
+                    loginResult.getUserId().toString(), loginResult.getUserLogin().toString());
+            m_K = loginResult.getK().toString();
+            Http.Companion.getInstance().getCookieStore().addCustom("4pda.User", loginResult.getUserLogin().toString());
+            Http.Companion.getInstance().getCookieStore().addCustom("4pda.K", m_K);
+        } else {
+            m_K = "";
+            Http.Companion.getInstance().getCookieStore().clearSession();
+            UserInfoRepositoryImpl.Companion.getInstance().clear();
+        }
+        Http.Companion.getInstance().getCookieStore().flush();
         return logined;
     }
 
@@ -302,15 +288,15 @@ public class Client implements IHttpClient {
     }
 
     Boolean logout() throws Throwable {
-        String res = ProfileApi.logout(this, m_K);
-
-        Http.Companion.getInstance().getCookieStore().removeAll();
-
-        checkLogin(res);
-        if (UserInfoRepositoryImpl.Companion.getInstance().getLogined())
-            m_LoginFailedReason = App.getContext().getString(R.string.bad_logout);
-
-        return !UserInfoRepositoryImpl.Companion.getInstance().getLogined();
+        try {
+            ProfileApi.logout(this, m_K);
+        } finally {
+            Http.Companion.getInstance().getCookieStore().clearSession();
+            Http.Companion.getInstance().getCookieStore().flush();
+            UserInfoRepositoryImpl.Companion.getInstance().clear();
+            m_K = "";
+        }
+        return true;
     }
 
     public AppResponse preformGetWithProgress(String url, OnProgressChangedListener progressChangedListener) throws IOException {

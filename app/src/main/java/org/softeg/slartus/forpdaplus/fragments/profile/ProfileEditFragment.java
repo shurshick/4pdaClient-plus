@@ -8,7 +8,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.CookieSyncManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebViewClient;
@@ -35,6 +34,8 @@ import org.softeg.slartus.hosthelper.HostHelper;
 
 import java.io.IOException;
 import java.net.HttpCookie;
+import java.net.URI;
+import ru.slartus.http.Http;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -267,17 +268,16 @@ public class ProfileEditFragment extends WebViewFragment {
                 AppLog.e(getMainActivity(), ex);
             }
 
-            CookieSyncManager syncManager = CookieSyncManager.createInstance(m_WebView.getContext());
             CookieManager cookieManager = CookieManager.getInstance();
-
-                for (HttpCookie cookie : Client.getInstance().getCookies()) {
-
-                    if (cookie.getDomain() != null) {
-                        cookieManager.setCookie(cookie.getDomain(), cookie.getName() + "=" + cookie.getValue());
-                    }
-                    //cookieManager.setCookie(cookie.getTitle(),cookie.getValue());
-                }
-            syncManager.sync();
+            String forumUrl = "https://" + HostHelper.getHost() + "/forum/";
+            for (HttpCookie cookie : Http.Companion.getInstance().getCookieStore().get(URI.create(forumUrl))) {
+                if (cookie.getName().startsWith("4pda.")) continue;
+                String value = cookie.getName() + "=" + cookie.getValue() + "; Secure";
+                if (cookie.getPath() != null) value += "; Path=" + cookie.getPath();
+                if (android.os.Build.VERSION.SDK_INT >= 24 && cookie.isHttpOnly()) value += "; HttpOnly";
+                cookieManager.setCookie(forumUrl, value);
+            }
+            cookieManager.flush();
         }
     }
 }

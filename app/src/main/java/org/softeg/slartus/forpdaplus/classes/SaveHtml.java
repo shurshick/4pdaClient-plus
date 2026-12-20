@@ -6,6 +6,8 @@ import android.net.Uri;
 import android.os.Environment;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
+
 import com.afollestad.materialdialogs.MaterialDialog;
 
 import org.softeg.slartus.forpdaplus.App;
@@ -42,14 +44,22 @@ public class SaveHtml {
                                 return;
                             }
 
-                            File file = new File(App.getInstance().getExternalFilesDir(null), fileName[0]+".txt");
-                            FileWriter out = new FileWriter(file);
-                            out.write(html);
-                            out.close();
-                            Uri uri = Uri.fromFile(file);
+                            String name = fileName[0].replace('/', '_').replace('\\', '_').trim();
+                            if (name.isEmpty() || name.equals(".") || name.equals("..")) name = "page";
+                            File directory = App.getInstance().getExternalFilesDir(null);
+                            if (directory == null) {
+                                Toast.makeText(activity, R.string.error_external_storage, Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            File file = new File(directory, name + ".txt");
+                            try (FileWriter out = new FileWriter(file)) {
+                                out.write(html);
+                            }
+                            Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".provider", file);
 
                             Intent intent = new Intent(Intent.ACTION_VIEW);
                             intent.setDataAndType(uri, "text/plain");
+                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             activity.startActivity(intent);
                         } catch (Exception e) {
                             AppLog.e(activity, e);

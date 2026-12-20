@@ -40,11 +40,9 @@ class ForumsRepository private constructor() {
                 }
         }
 
-        InternetConnection.instance.loadDataOnInternetConnected({
-            MainScope().launch(errorHandler) {
-                forumRepository.load()
-            }
-        })
+        MainScope().launch(errorHandler) {
+            forumRepository.load()
+        }
     }
 
     fun findById(

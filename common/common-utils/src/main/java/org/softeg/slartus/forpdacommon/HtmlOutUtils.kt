@@ -1,6 +1,9 @@
 package org.softeg.slartus.forpdacommon
 
 import android.net.Uri
+import android.text.TextUtils
+import android.webkit.JavascriptInterface
+import org.json.JSONObject
 
 object HtmlOutUtils {
     @JvmStatic
@@ -24,26 +27,38 @@ object HtmlOutUtils {
     }
 
     @JvmStatic
-    fun getHtmlout(methodName: String?, paramValues: Array<String?>, modifyParams: Boolean,  webViewAllowJs: Boolean? = null): String {
-        var sb = StringBuilder()
-        val useJs = webViewAllowJs?: Functions.isWebviewAllowJavascriptInterface()
-        if (!useJs) {
-            sb.append("href=\"https://www.HTMLOUT.ru/")
-            sb.append(methodName).append("?")
-            for ((i, paramName) in paramValues.withIndex()) {
-                sb.append("val").append(i).append("=").append(if (modifyParams) Uri.encode(paramName) else paramName).append("&")
-            }
-            sb = sb.delete(sb.length - 1, sb.length)
-            sb.append("\"")
-        } else {
-            sb.append(" onclick=\"window.HTMLOUT.").append(methodName).append("(")
-            for (paramName in paramValues) {
-                sb.append("'").append(paramName).append("',")
-            }
-            if (paramValues.isNotEmpty()) sb.delete(sb.length - 1, sb.length)
-            sb.append(")\"")
+    @Suppress("UNUSED_PARAMETER")
+    fun getHtmlout(methodName: String?, paramValues: Array<String?>, modifyParams: Boolean, webViewAllowJs: Boolean? = null): String {
+        val method = requireNotNull(methodName)
+        require(method.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
+        val useJs = webViewAllowJs ?: Functions.isWebviewAllowJavascriptInterface()
+        if (useJs) {
+            val arguments = paramValues.joinToString(",") { JSONObject.quote(it.toString()) }
+            return " onclick=\"${TextUtils.htmlEncode("window.HTMLOUT.$method($arguments)")}\""
         }
-        return sb.toString()
+        val uri = Uri.Builder().scheme("https").authority("www.HTMLOUT.ru").appendPath(method)
+        paramValues.forEachIndexed { index, value -> uri.appendQueryParameter("val$index", value.toString()) }
+        return "href=\"${TextUtils.htmlEncode(uri.build().toString())}\""
     }
 
+    @JvmStatic
+    fun dispatchLegacyLink(url: String, target: Any): Boolean {
+        val uri = Uri.parse(url)
+        if (uri.scheme != "https" || !uri.host.equals("www.HTMLOUT.ru", ignoreCase = true)) return false
+        val function = uri.pathSegments.singleOrNull() ?: return true
+        val names = uri.queryParameterNames
+        val values = (0 until names.size).map { index ->
+            uri.getQueryParameters("val$index").singleOrNull() ?: return true
+        }
+        val method = target.javaClass.methods.firstOrNull {
+            it.name == function && it.isAnnotationPresent(JavascriptInterface::class.java) &&
+                it.parameterTypes.size == values.size && it.parameterTypes.all { type -> type == String::class.java }
+        } ?: return true
+        try {
+            method.invoke(target, *values.toTypedArray())
+        } catch (ex: Exception) {
+            android.util.Log.w("HtmlOutUtils", "Bridge action failed", ex)
+        }
+        return true
+    }
 }

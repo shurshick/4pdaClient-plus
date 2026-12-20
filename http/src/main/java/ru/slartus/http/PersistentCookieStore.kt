@@ -18,8 +18,8 @@ package ru.slartus.http
 
 import android.content.Context
 import android.preference.PreferenceManager
-import android.text.TextUtils
 import android.util.Log
+import org.softeg.slartus.hosthelper.HostHelper
 import io.reactivex.subjects.BehaviorSubject
 import ru.slartus.http.prefs.AppJsonSharedPrefs
 import java.io.File
@@ -28,7 +28,7 @@ import java.net.HttpCookie
 import java.net.URI
 import java.net.URISyntaxException
 
-class PersistentCookieStore private constructor(cookieFilePath: String) : CookieStore {
+class PersistentCookieStore internal constructor(cookieFilePath: String) : CookieStore {
     private val sharedPreferences: AppJsonSharedPrefs = AppJsonSharedPrefs(cookieFilePath)
     val memberId = BehaviorSubject.createDefault("")
     private val allCookies: MutableMap<URI, MutableSet<HttpCookie>> = HashMap()
@@ -39,6 +39,7 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
         loadAllFromPersistence()
     }
 
+    @Synchronized
     fun reload() {
         sharedPreferences.reload()
         loadAllFromPersistence()
@@ -49,64 +50,67 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
         cloudFlareCookies.clear()
         cloudFlareDesktopCookies.clear()
 
-        val allPairs = sharedPreferences.all
-        for ((key, value) in allPairs!!) {
-            val uriAndName = key.split(SP_KEY_DELIMITER_REGEX.toRegex(), 3).toTypedArray()
+        for ((key, value) in sharedPreferences.all.orEmpty()) {
             try {
-                val uri = URI(uriAndName[0])
-                val encodedCookie = value as String
-                val cookie = SerializableHttpCookie()
-                    .decode(encodedCookie)
-
-                if (uriAndName.size == 3) {
-                    val isDesktop = java.lang.Boolean.parseBoolean(uriAndName[2])
-                    if (isDesktop)
-                        cloudFlareDesktopCookies.add(cookie)
-                    else
-                        cloudFlareCookies.add(cookie)
+                val parts = key.split(SP_KEY_DELIMITER, limit = 3)
+                if (parts.size < 2 || value !is String) continue
+                val uri = URI(parts[0])
+                val cookie = SerializableHttpCookie().decode(value) ?: continue
+                if (cookie.hasExpired()) continue
+                if (parts.size == 3) {
+                    cookie.domain = HostHelper.host
+                    cookie.path = "/"
+                    cookie.secure = true
+                    val set = if (parts[2].toBoolean()) cloudFlareDesktopCookies else cloudFlareCookies
+                    set.add(cookie)
+                } else {
+                    allCookies.getOrPut(uri) { mutableSetOf() }.add(cookie)
                 }
-                allCookies[uri] = (allCookies[uri] ?: mutableSetOf()).apply {
-                    addedCookie(cookie!!)
-                    add(cookie)
-                }
-            } catch (e: URISyntaxException) {
-                Log.w(TAG, e)
+            } catch (ex: Exception) {
+                Log.w(TAG, "Skipping invalid stored cookie", ex)
             }
-
         }
+        updateMemberId()
     }
 
-    private fun addedCookie(cookie: HttpCookie) {
-        if ("member_id" == cookie.name)
-            memberId.onNext(cookie.value)
-    }
-
-    private fun deletedCookit(cookie: HttpCookie) {
-        if ("member_id" == cookie.name)
-            memberId.onNext("")
+    private fun updateMemberId() {
+        val cookie = getValidCookies(forumUri).firstOrNull {
+            it.name == "member_id" && it.value.isNotBlank() && it.value != "deleted" && it.value != "0"
+        }
+        val id = cookie?.value.orEmpty()
+        if (memberId.value != id) memberId.onNext(id)
     }
 
     fun addCustom(key: String, value: String) {
         add(m_URI, HttpCookie(key, value))
     }
 
-    fun addCloudFlare(key: String, value: String) {
-        val cookie = HttpCookie(key, value)
-        cloudFlareCookies.add(cookie)
-        val cookieUri = cookieUri(URI("http://4pda.to/"), cookie)
-        saveToPersistenceCloudFlare(cookieUri, cookie, false)
+    @Synchronized
+    fun addCloudFlare(key: String, value: String) = addCloudFlareCookie(key, value, false)
+
+    @Synchronized
+    fun addCloudFlareDesktop(key: String, value: String) = addCloudFlareCookie(key, value, true)
+
+    private fun addCloudFlareCookie(key: String, value: String, desktop: Boolean) {
+        val cookie = HttpCookie(key, value).apply {
+            domain = HostHelper.host
+            path = "/"
+            secure = true
+        }
+        val cookies = if (desktop) cloudFlareDesktopCookies else cloudFlareCookies
+        cookies.removeAll { it.name == key }
+        cookies.add(cookie)
+        saveToPersistenceCloudFlare(forumUri, cookie, desktop)
     }
 
-    fun addCloudFlareDesktop(key: String, value: String) {
-        val cookie = HttpCookie(key, value)
-        cloudFlareDesktopCookies.add(cookie)
-        val cookieUri = cookieUri(URI("http://4pda.to/"), cookie)
-        saveToPersistenceCloudFlare(cookieUri, cookie, true)
-    }
-
+    @Synchronized
     fun clearCloudFlareCookies() {
         cloudFlareCookies.clear()
         cloudFlareDesktopCookies.clear()
+        for (key in sharedPreferences.all.orEmpty().keys) {
+            if (key.split(SP_KEY_DELIMITER, limit = 3).size == 3) sharedPreferences.remove(key)
+        }
+        sharedPreferences.apply()
     }
 
     @Synchronized
@@ -119,6 +123,7 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
         }
 
         saveToPersistence(cookieUri, cookie)
+        if (cookie.name == "member_id" && isForumUri(cookieUri)) updateMemberId()
     }
 
     private fun saveToPersistence(uri: URI, cookie: HttpCookie) {
@@ -128,7 +133,6 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
         )
         sharedPreferences.apply()
 
-        addedCookie(cookie)
     }
 
     private fun saveToPersistenceCloudFlare(uri: URI, cookie: HttpCookie, desktop: Boolean) {
@@ -138,56 +142,50 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
         )
         sharedPreferences.apply()
 
-        addedCookie(cookie)
     }
 
     @Synchronized
     override fun get(uri: URI): List<HttpCookie> {
-        return getValidCookies(uri) + getCloudFlareCookies()
+        val cookies = getValidCookies(uri).filterNot { it.name == "4pda.User" || it.name == "4pda.K" }
+        if (!isForumUri(uri) || uri.scheme != "https") return cookies
+        val mode = requestMode.get()
+        val clearance = getCloudFlareCookies().filterNot { it.hasExpired() }
+        val filtered = cookies.filterNot { it.name == "deskver" || clearance.any { cf -> cf.name == it.name } }
+        val desktopCookie = HttpCookie("deskver", if (mode?.desktopView == true) "1" else "0").apply {
+            domain = HostHelper.host
+            path = "/"
+            secure = true
+        }
+        return filtered + clearance + desktopCookie
     }
 
     @Synchronized
-    override fun getCookies(): List<HttpCookie> {
-        val allValidCookies = ArrayList<HttpCookie>()
-        for (storedUri in allCookies.keys) {
-            allValidCookies.addAll(getValidCookies(storedUri))
-        }
-
-        return allValidCookies + getCloudFlareCookies()
-    }
+    override fun getCookies(): List<HttpCookie> =
+        allCookies.values.flatten().filterNot { it.hasExpired() }.distinct() + getCloudFlareCookies()
 
     private fun getValidCookies(uri: URI): List<HttpCookie> {
+        val host = uri.host ?: return emptyList()
+        val path = uri.path.orEmpty().ifEmpty { "/" }
         val targetCookies = ArrayList<HttpCookie>()
-        // If the stored URI does not have a path then it must match any URI in
-        // the same domain
-        for (storedUri in allCookies.keys) {
-            // Check ith the domains match according to RFC 6265
-            if (checkDomainsMatch(storedUri.host, uri.host)) {
-                // Check if the paths match according to RFC 6265
-                if (checkPathsMatch(storedUri.path, uri.path)) {
-                    allCookies[storedUri]?.let { targetCookies.addAll(it) }
+        var expired = false
+        for ((storedUri, cookies) in allCookies) {
+            if (!checkDomainsMatch(storedUri.host.orEmpty(), host) ||
+                !checkPathsMatch(storedUri.path.orEmpty().ifEmpty { "/" }, path)) continue
+            val iterator = cookies.iterator()
+            while (iterator.hasNext()) {
+                val cookie = iterator.next()
+                if (cookie.hasExpired()) {
+                    iterator.remove()
+                    sharedPreferences.remove(storedUri.toString() + SP_KEY_DELIMITER + cookie.name)
+                    expired = true
+                    if (cookie.name == "member_id" && isForumUri(storedUri) && memberId.value == cookie.value)
+                        memberId.onNext("")
+                } else if (!cookie.secure || uri.scheme == "https") {
+                    targetCookies.add(cookie)
                 }
             }
         }
-
-        // Check it there are expired cookies and remove them
-        if (targetCookies.isNotEmpty()) {
-            val cookiesToRemoveFromPersistence = ArrayList<HttpCookie>()
-            val it = targetCookies.iterator()
-            while (it
-                    .hasNext()
-            ) {
-                val currentCookie = it.next()
-                if (currentCookie.hasExpired()) {
-                    cookiesToRemoveFromPersistence.add(currentCookie)
-                    it.remove()
-                }
-            }
-
-            if (!cookiesToRemoveFromPersistence.isEmpty()) {
-                removeFromPersistence(uri, cookiesToRemoveFromPersistence)
-            }
-        }
+        if (expired) sharedPreferences.apply()
         return targetCookies
     }
 
@@ -227,18 +225,6 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
                 requestPath.startsWith(cookiePath) && requestPath.substring(cookiePath.length)[0] == '/'
     }
 
-    private fun removeFromPersistence(uri: URI, cookiesToRemove: List<HttpCookie>) {
-
-        for (cookieToRemove in cookiesToRemove) {
-            sharedPreferences.remove(
-                uri.toString() + SP_KEY_DELIMITER
-                        + cookieToRemove.name
-            )
-            deletedCookit(cookieToRemove)
-        }
-        sharedPreferences.apply()
-    }
-
     @Synchronized
     override fun getURIs(): List<URI> {
         return ArrayList(allCookies.keys)
@@ -246,11 +232,11 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
 
     @Synchronized
     override fun remove(uri: URI, cookie: HttpCookie): Boolean {
-        val targetCookies = allCookies[uri]
-        val cookieRemoved = targetCookies != null && targetCookies
-            .remove(cookie)
+        val storedUri = cookieUri(uri, cookie)
+        val targetCookies = allCookies[storedUri]
+        val cookieRemoved = targetCookies != null && targetCookies.remove(cookie)
         if (cookieRemoved) {
-            removeFromPersistence(uri, cookie)
+            removeFromPersistence(storedUri, cookie)
         }
         return cookieRemoved
 
@@ -262,23 +248,33 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
                     + cookieToRemove.name
         )
         sharedPreferences.apply()
-        deletedCookit(cookieToRemove)
+        if (cookieToRemove.name == "member_id" && isForumUri(uri)) updateMemberId()
     }
 
     @Synchronized
     override fun removeAll(): Boolean {
         allCookies.clear()
-        removeAllFromPersistence()
+        cloudFlareCookies.clear()
+        cloudFlareDesktopCookies.clear()
+        sharedPreferences.clear().apply()
+        memberId.onNext("")
         return true
     }
 
-    private fun removeAllFromPersistence() {
-        sharedPreferences.clear().apply()
+    @Synchronized
+    fun clearSession() {
+        allCookies.clear()
+        for (key in sharedPreferences.all.orEmpty().keys) {
+            if (key.split(SP_KEY_DELIMITER, limit = 3).size != 3) sharedPreferences.remove(key)
+        }
+        sharedPreferences.apply()
         memberId.onNext("")
     }
 
+    fun flush() = sharedPreferences.flush()
+
     private fun getCloudFlareCookies(): Set<HttpCookie> =
-        if (desktopVersion) cloudFlareDesktopCookies else cloudFlareCookies
+        if (requestMode.get()?.desktopCookies == true) cloudFlareDesktopCookies else cloudFlareCookies
 
     companion object {
         private val TAG = PersistentCookieStore::class.java.simpleName
@@ -290,8 +286,26 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
         private val SP_KEY_DELIMITER_REGEX = "\\" + SP_KEY_DELIMITER
         private val m_URI = URI.create("http://slartus.ru")
 
-        var desktopVersion = false
+        private val forumUri = URI.create("https://${HostHelper.host}/forum/")
+        private data class RequestMode(val desktopCookies: Boolean, val desktopView: Boolean)
+        private val requestMode = ThreadLocal<RequestMode>()
 
+        internal fun <T> withRequestMode(desktopCookies: Boolean, desktopView: Boolean, action: () -> T): T {
+            val previous = requestMode.get()
+            requestMode.set(RequestMode(desktopCookies, desktopView))
+            try {
+                return action()
+            } finally {
+                if (previous == null) requestMode.remove() else requestMode.set(previous)
+            }
+        }
+
+        private fun isForumUri(uri: URI): Boolean {
+            val host = uri.host ?: return false
+            return host == HostHelper.host || host.endsWith(".${HostHelper.host}")
+        }
+
+        @Synchronized
         fun getInstance(context: Context): PersistentCookieStore {
             if (INSTANCE == null)
                 INSTANCE = PersistentCookieStore(getCookieFilePath(context))
@@ -314,13 +328,20 @@ class PersistentCookieStore private constructor(cookieFilePath: String) : Cookie
             return res
         }
 
-        private fun getCookieFilePath(context: Context): String {
-            var res = getSharedPreferences(context).getString("cookies.path", "")
-
-            if (TextUtils.isEmpty(res))
-                res = getSystemDir(context) + "cookieStore.json"
-
-            return res!!.replace("/", File.separator)
+        @JvmStatic
+        fun getCookieFilePath(context: Context): String {
+            val custom = getSharedPreferences(context).getString("cookies.path", "").orEmpty()
+            if (custom.isNotBlank()) return custom.replace("/", File.separator)
+            val privateFile = File(context.filesDir, "cookieStore.json")
+            val oldFile = File(getSystemDir(context), "cookieStore.json")
+            if (!privateFile.exists() && oldFile != privateFile && oldFile.isFile) {
+                try {
+                    oldFile.copyTo(privateFile)
+                } catch (ex: Exception) {
+                    Log.w(TAG, "Could not migrate cookies from the old data directory", ex)
+                }
+            }
+            return privateFile.path
         }
 
         /**

@@ -36,7 +36,7 @@ import java.util.*
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val inflater =
-            activity!!.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
+            requireActivity().getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
         val view = inflater.inflate(R.layout.forums_tree_dialog_fragment, null as ViewGroup?)!!
         m_ListView = view.findViewById(android.R.id.list)
         initListView()
@@ -44,7 +44,7 @@ import java.util.*
         initSpinner()
         m_Progress = view.findViewById(R.id.progress)
         //dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        return MaterialDialog.Builder(activity!!)
+        return MaterialDialog.Builder(requireActivity())
             .customView(view, false)
             .title(R.string.forum)
             .positiveText(R.string.accept)
@@ -141,7 +141,7 @@ import java.util.*
         m_Forums.clear()
         addForumCaptions(
             m_Forums, result, null, 0, Arrays.asList(
-                *arguments!!.getStringArray(
+                *requireArguments().getStringArray(
                     FORUM_IDS_KEY
                 )
             )

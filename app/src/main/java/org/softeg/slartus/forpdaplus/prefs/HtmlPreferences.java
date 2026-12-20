@@ -87,21 +87,27 @@ public class HtmlPreferences {
     }
 
     public static String modifyAttachedImagesBody(Boolean webViewAllowJs, String value) {
-
-        return value
-                .replaceAll("<a [^>]*? id=\"ipb-attach-url-\\d+-bb\"[^>]*?href=\"([^\"]*)\"[^>]*?title=\"([^\"]*)\"[^>]*?><img src=\"([^\"]*)\"[^>]*id=\"ipb-attach-img-\\d+-bb\".*?</a>",
-                        "<img src=\"file:///android_asset/forum/style_images/1/folder_mime_types/gif.gif\"><a class=\"sp_img\" "
-                                + TopicBodyBuilder.getHtmlout(webViewAllowJs, "showImgPreview",
-                                new String[]{"Прикрепленное изображение", "$3", "$1"}, false) + ">$2</a>")
-                .replaceAll("<img src=\"([^\"]*)\" class=\"linked-image\"[^>]*?>",
-                        "<img src=\"file:///android_asset/forum/style_images/1/folder_mime_types/gif.gif\"><a class=\"sp_img\" "
-                                + TopicBodyBuilder.getHtmlout(webViewAllowJs, "showImgPreview",
-                                new String[]{"Прикрепленное изображение", "$1", "$1"}, false) + ">Прикрепленное изображение</a>")
-                /*.replaceAll("<img attach_id=\"\\d+\"[^>]*?src=\"([^\"]*)\"[^>]*?>",
-                "<img src=\"file:///android_asset/forum/style_images/1/folder_mime_types/gif.gif\"><a class=\"sp_img\" "
-                        + TopicBodyBuilder.getHtmlout(webViewAllowJs, "showImgPreview",
-                        new String[]{"Прикрепленное изображение", "$1", "$1"}, false) + ">Прикрепленное изображение</a>")*/;
-
+        String icon = "<img src=\"file:///android_asset/forum/style_images/1/folder_mime_types/gif.gif\">";
+        java.util.regex.Pattern attachments = java.util.regex.Pattern.compile(
+                "<a [^>]*? id=\"ipb-attach-url-\\d+-bb\"[^>]*?href=\"([^\"]*)\"[^>]*?title=\"([^\"]*)\"[^>]*?><img src=\"([^\"]*)\"[^>]*id=\"ipb-attach-img-\\d+-bb\".*?</a>");
+        java.util.regex.Matcher matcher = attachments.matcher(value);
+        StringBuffer buffer = new StringBuffer();
+        while (matcher.find()) {
+            String link = icon + "<a class=\"sp_img\" " + TopicBodyBuilder.getHtmlout(webViewAllowJs, "showImgPreview",
+                    new String[]{"Прикрепленное изображение", matcher.group(3), matcher.group(1)}, true)
+                    + ">" + android.text.TextUtils.htmlEncode(matcher.group(2)) + "</a>";
+            matcher.appendReplacement(buffer, java.util.regex.Matcher.quoteReplacement(link));
+        }
+        matcher.appendTail(buffer);
+        matcher = java.util.regex.Pattern.compile("<img src=\"([^\"]*)\" class=\"linked-image\"[^>]*?>").matcher(buffer.toString());
+        buffer = new StringBuffer();
+        while (matcher.find()) {
+            String link = icon + "<a class=\"sp_img\" " + TopicBodyBuilder.getHtmlout(webViewAllowJs, "showImgPreview",
+                    new String[]{"Прикрепленное изображение", matcher.group(1), matcher.group(1)}, true) + ">Прикрепленное изображение</a>";
+            matcher.appendReplacement(buffer, java.util.regex.Matcher.quoteReplacement(link));
+        }
+        matcher.appendTail(buffer);
+        return buffer.toString();
     }
 
     private static String modifyLinksBody(String value) {

@@ -133,19 +133,22 @@ object NewsApi {
             val urlId = titleElement.attr("href")
             if (urlId.isNullOrEmpty())
                 continue
+            val published = articleElement.selectFirst("meta[itemprop=datePublished]")
+            val comments = articleElement.selectFirst(".v-count")
+            if (published == null && comments == null) continue
             val labelElement = articleElement.selectFirst("a.label")
 
             res.add(News().apply {
                 this.setId(urlId)
                 this.setTitle(title)
-                this.imgUrl = articleElement.selectFirst("img[itemprop=image][id=hb${id}]")?.attr("src")
-                        ?: ""
+                this.imgUrl = (articleElement.selectFirst("img[itemprop=image][id=hb${id}]")
+                    ?: articleElement.selectFirst("img[itemprop=image]"))?.attr("src").orEmpty()
                 this.description = articleElement.selectFirst("div[itemprop=description]")?.text()
                 this.tagLink = labelElement?.attr("href")
                 this.tagName = labelElement?.text()
-                this.commentsCount = articleElement.selectFirst(".v-count")?.text()?.toIntOrNull()
+                this.commentsCount = comments?.text()?.toIntOrNull()
                         ?: 0
-                this.newsDate = articleElement.selectFirst("meta[itemprop=datePublished]")
+                this.newsDate = published
                         ?.attr("content")?.take(10)
                 this.author = articleElement.selectFirst("span.autor")?.text()
                         ?: articleElement.selectFirst("meta[itemprop=author]")?.attr("content")

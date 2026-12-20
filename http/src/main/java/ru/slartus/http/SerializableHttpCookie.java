@@ -23,6 +23,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
+import java.io.ObjectStreamClass;
+import java.io.InvalidClassException;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.lang.reflect.Field;
@@ -65,21 +67,27 @@ public class SerializableHttpCookie implements Serializable {
     }
 
     public HttpCookie decode(String encodedCookie) {
-        byte[] bytes = hexStringToByteArray(encodedCookie);
-        ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(
-                bytes);
-        HttpCookie cookie = null;
-        try {
-            ObjectInputStream objectInputStream = new ObjectInputStream(
-                    byteArrayInputStream);
-            cookie = ((SerializableHttpCookie) objectInputStream.readObject()).cookie;
-        } catch (IOException e) {
-            Log.d(TAG, "IOException in decodeCookie", e);
-        } catch (ClassNotFoundException e) {
-            Log.d(TAG, "ClassNotFoundException in decodeCookie", e);
-        }
+        if (encodedCookie == null || encodedCookie.length() > 262144 || encodedCookie.length() % 2 != 0)
+            return null;
+        try (ObjectInputStream stream = new ObjectInputStream(new ByteArrayInputStream(hexStringToByteArray(encodedCookie))) {
+            @Override
+            protected Class<?> resolveClass(ObjectStreamClass descriptor) throws IOException, ClassNotFoundException {
+                if (!SerializableHttpCookie.class.getName().equals(descriptor.getName()) &&
+                        !String.class.getName().equals(descriptor.getName()))
+                    throw new InvalidClassException("Unexpected class in cookie file");
+                return super.resolveClass(descriptor);
+            }
 
-        return cookie;
+            @Override
+            protected Class<?> resolveProxyClass(String[] interfaces) throws IOException, ClassNotFoundException {
+                throw new InvalidClassException("Proxy classes are not allowed in cookie files");
+            }
+        }) {
+            return ((SerializableHttpCookie) stream.readObject()).cookie;
+        } catch (IOException | ClassNotFoundException | RuntimeException e) {
+            Log.w(TAG, "Ignoring invalid stored cookie");
+            return null;
+        }
     }
 
     // Workaround httpOnly (getter)
@@ -174,8 +182,10 @@ public class SerializableHttpCookie implements Serializable {
         int len = hexString.length();
         byte[] data = new byte[len / 2];
         for (int i = 0; i < len; i += 2) {
-            data[i / 2] = (byte) ((Character.digit(hexString.charAt(i), 16) << 4) + Character
-                    .digit(hexString.charAt(i + 1), 16));
+            int high = Character.digit(hexString.charAt(i), 16);
+            int low = Character.digit(hexString.charAt(i + 1), 16);
+            if (high < 0 || low < 0) throw new IllegalArgumentException("Invalid cookie encoding");
+            data[i / 2] = (byte) ((high << 4) + low);
         }
         return data;
     }

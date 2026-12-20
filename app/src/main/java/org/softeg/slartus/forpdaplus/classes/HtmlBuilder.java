@@ -30,7 +30,7 @@ public class HtmlBuilder{
         if (Preferences.System.isDevBounds())
             m_Body.append("<link rel=\"stylesheet\" type=\"text/css\" href=\"file:///android_asset/bounds.css\"/>\n");
         addScripts();
-        m_Body.append("<title>").append(title).append("</title>\n");
+        m_Body.append("<title>").append(TextUtils.htmlEncode(title == null ? "" : title)).append("</title>\n");
         m_Body.append("</head>\n");
     }
     public static int getMarginTop(){

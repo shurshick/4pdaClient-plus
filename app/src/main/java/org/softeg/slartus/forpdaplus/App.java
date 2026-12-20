@@ -30,7 +30,6 @@ import ru.softeg.slartus.forum.api.ForumRepository;
 import org.softeg.slartus.forpdaplus.db.DbHelper;
 import org.softeg.slartus.forpdaplus.prefs.PreferencesActivity;
 import org.softeg.slartus.forpdaplus.repositories.ForumsRepository;
-import org.softeg.slartus.forpdaplus.repositories.InternetConnection;
 import org.softeg.slartus.hosthelper.HostHelper;
 
 import java.io.IOException;
@@ -115,8 +114,10 @@ public class App extends MultiDexApplication {
         }
         resStartNotifierServices();
         Http.Companion.init(this, getString(R.string.app_name), getPackageInfo().versionName);
+        coil.Coil.setImageLoader(new coil.ImageLoader.Builder(this)
+                .okHttpClient(Http.Companion.getInstance().newImageClient())
+                .build());
         Client.getInstance().checkLoginByCookies();
-        InternetConnection.getInstance().subscribeInternetState();
         ForumsRepository.getInstance().init(forumRepository);
     }
 
@@ -221,9 +222,14 @@ public class App extends MultiDexApplication {
                     }
 
                     @Override
-                    protected InputStream getStreamFromNetwork(String imageUri, Object extra) {
-                        ResponseBody responseBody = Http.Companion.getInstance().callRequest(imageUri).body();
-                        return responseBody != null ? responseBody.byteStream() : null;
+                    protected InputStream getStreamFromNetwork(String imageUri, Object extra) throws IOException {
+                        okhttp3.Response response = Http.Companion.getInstance().callRequest(imageUri);
+                        ResponseBody responseBody = response.body();
+                        if (!response.isSuccessful() || responseBody == null) {
+                            response.close();
+                            throw new IOException("Image request failed: HTTP " + response.code());
+                        }
+                        return responseBody.byteStream();
                     }
                 })
                 .threadPoolSize(5)
@@ -232,7 +238,6 @@ public class App extends MultiDexApplication {
                 .memoryCache(new UsingFreqLimitedMemoryCache(5 * 1024 * 1024)) // 2 Mb
                 .diskCacheFileNameGenerator(new HashCodeFileNameGenerator())
                 .defaultDisplayImageOptions(options.build())
-                .writeDebugLogs()
                 .build();
 
         ImageLoader.getInstance().init(config);

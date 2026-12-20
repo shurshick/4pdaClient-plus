@@ -6,8 +6,7 @@
         android:id="@+id/share_it"
         android:icon="@drawable/share_variant"
         android:title="@string/menu_image_view_share"
-        app:showAsAction="never"
-        android:actionProviderClass="android.widget.ShareActionProvider" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/download"
         android:icon="@drawable/download_white"

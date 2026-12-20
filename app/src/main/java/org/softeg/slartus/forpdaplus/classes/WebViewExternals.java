@@ -69,7 +69,7 @@ public class WebViewExternals {
     }
 
     public void setWebViewSettings(Boolean loadImagesAutomaticallyAlways) {
-        disableWebViewCache();
+        getWebView().getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         getWebView().setBackgroundColor(AppTheme.getThemeStyleWebViewBackground());
         //getWebView().loadData("<html><head></head><body bgcolor=" + App.getInstance().getCurrentBackgroundColorHtml() + "></body></html>", "text/html", "UTF-8");
 
@@ -79,10 +79,6 @@ public class WebViewExternals {
 
         if(Build.VERSION.SDK_INT<18)
             getWebView().getSettings().setPluginState(WebSettings.PluginState.ON);
-    }
-
-    private void disableWebViewCache() {
-        getWebView().getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
     }
 
     public void loadPreferences(SharedPreferences prefs) {

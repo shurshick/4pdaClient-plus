@@ -1,7 +1,7 @@
 package org.softeg.slartus.forpdaplus.classes
 
 import android.annotation.SuppressLint
-import android.os.Build
+import android.net.Uri
 import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebView
@@ -45,7 +45,8 @@ class CheckHumanityActivity : AppCompatActivity() {
     }
 
     private fun checkProcess(desktop: Boolean, onSuccess: () -> Unit) {
-        CookieManager.getInstance().removeAllCookie()
+        CookieManager.getInstance().setCookie(url, "cf_clearance=; Max-Age=0; Path=/; Secure")
+        CookieManager.getInstance().setCookie(url, "cf_clearance=; Max-Age=0; Domain=4pda.to; Path=/; Secure")
         binding.webView.settings.userAgentString =
             if (desktop) Http.FULL_USER_AGENT else instance.userAgent
         binding.webView.webViewClient = CheckHumanityWebViewClient(desktop, onSuccess)
@@ -104,10 +105,8 @@ class CheckHumanityActivity : AppCompatActivity() {
 @SuppressLint("SetJavaScriptEnabled")
 private fun WebView.setup() {
     settings.javaScriptEnabled = true
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-
-        CookieManager.getInstance().acceptThirdPartyCookies(this)
-    }
+    settings.allowFileAccess = false
+    settings.allowContentAccess = false
     CookieManager.getInstance().setAcceptCookie(true)
 }
 
@@ -117,16 +116,19 @@ private class CheckHumanityWebViewClient(
 ) :
     WebViewClient() {
 
+    private var completed = false
     private val keys = listOf("cf_clearance")
     override fun onPageFinished(view: WebView?, url: String?) {
         super.onPageFinished(view, url)
 
+        val uri = Uri.parse(url ?: return)
+        if (completed || uri.scheme != "https" || uri.host != "4pda.to") return
         val cookieHeader: String? = CookieManager.getInstance().getCookie(url)
 
-        val cookies = cookieHeader?.split(";")?.associate { cookie ->
-            val (key, value) = cookie.split("=")
-            key.trim() to value.trim()
-        } ?: emptyMap()
+        val cookies = cookieHeader?.split(";")?.mapNotNull { cookie ->
+            val parts = cookie.split("=", limit = 2)
+            if (parts.size == 2 && parts[1].isNotBlank()) parts[0].trim() to parts[1].trim() else null
+        }?.toMap() ?: emptyMap()
         cookies
             .filter { it.key in keys }
             .forEach { cookie ->
@@ -135,7 +137,10 @@ private class CheckHumanityWebViewClient(
                 else
                     instance.cookieStore.addCloudFlare(cookie.key, cookie.value)
             }
-        if (keys.all { it in cookies.keys })
+        if (keys.all { it in cookies.keys }) {
+            completed = true
+            instance.cookieStore.flush()
             checked()
+        }
     }
 }

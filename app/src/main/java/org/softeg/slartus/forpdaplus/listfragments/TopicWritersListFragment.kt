@@ -42,7 +42,7 @@ class TopicWritersListFragment : BaseLoaderListFragment() {
         if (savedInstanceState != null) {
             m_TopicId = savedInstanceState.getString(TOPIC_ID_KEY)
         } else if (arguments != null) {
-            m_TopicId = arguments!!.getString(TOPIC_ID_KEY)
+            m_TopicId = requireArguments().getString(TOPIC_ID_KEY)
         }
         setArrow()
     }

@@ -10,13 +10,14 @@ import android.webkit.MimeTypeMap
 import android.webkit.MimeTypeMap.getFileExtensionFromUrl
 import okhttp3.*
 import okhttp3.Headers.Companion.headersOf
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.softeg.slartus.hosthelper.HostHelper
 import java.io.*
 import java.net.CookieManager
-import java.net.CookiePolicy.ACCEPT_ALL
+import java.net.CookiePolicy.ACCEPT_ORIGINAL_SERVER
 import java.net.HttpCookie
 import java.net.URI
 import java.nio.charset.Charset
@@ -53,70 +54,68 @@ class Http private constructor(context: Context, appName: String, appVersion: St
         client = builder.build()
     }
 
+    fun newImageClient(): OkHttpClient = client.newBuilder()
+        .cookieJar(CookieJar.NO_COOKIES)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val url = normalizeRequestUrl(request.url.toString())
+            val builder = request.newBuilder().url(url)
+            if (url.toHttpUrlOrNull()?.host == HostHelper.host) {
+                builder.header("User-Agent", userAgent)
+            }
+            chain.proceed(builder.build())
+        }
+        .build()
+
     private fun buildRequestHeaders(userAgent: String = this.userAgent): Headers {
         return buildRequestHeaders(userAgent, false)
     }
 
-    private fun prepareUrl(url: String): String {
-        var res = url.replace(
-            Regex("^//4pda\\.(?:ru|to)", RegexOption.IGNORE_CASE),
-            "https://${HostHelper.host}"
-        )
-        url.replace(Regex("https?://4pda\\.(?:ru|to)"), HostHelper.host)
-        res = res.replace(Regex("^//([^/]*)/"), "https://$1/")
-        if (!res.startsWith("http"))
-            res = "https://$res"
-        return res
+    fun callRequest(url: String): Response = callRequest(url, false)
+
+    fun callRequest(url: String, timeoutMillis: Long): Response =
+        callRequest(url, false, timeoutMillis)
+
+    fun callRequestWithDesktopAgent(url: String, timeoutMillis: Long): Response =
+        callRequest(url, false, timeoutMillis, desktopAgent = true)
+
+    private fun callRequest(
+        url: String,
+        desktopVersion: Boolean,
+        timeoutMillis: Long = 0,
+        desktopAgent: Boolean = desktopVersion
+    ): Response {
+        val request = Request.Builder()
+            .headers(buildRequestHeaders(if (desktopAgent) FULL_USER_AGENT else userAgent))
+            .tag(Boolean::class.javaObjectType, desktopVersion)
+            .url(normalizeRequestUrl(url))
+            .build()
+        val call = client.newCall(request)
+        if (timeoutMillis > 0) call.timeout().timeout(timeoutMillis, TimeUnit.MILLISECONDS)
+        return call.execute()
     }
 
-    fun callRequest(url: String) = callRequest(url, false)
-    private fun callRequest(url: String, desktopVersion: Boolean = false): Response {
-        try {
-            if (desktopVersion)
-                setCookieDeskVer(true)
+    fun cookieHeaderForUrl(url: String): String {
+        val uri = URI.create(url)
+        if (uri.scheme != "https") return ""
+        return cookieStore.get(uri).joinToString("; ") { "${it.name}=${it.value}" }
+    }
 
-            val request = Request.Builder()
-                .headers(buildRequestHeaders(if (desktopVersion) FULL_USER_AGENT else userAgent))
-                .url(prepareUrl(url))
-                .build()
-
-            return client.newCall(request, desktopVersion).execute()
-        } finally {
-            if (desktopVersion)
-                setCookieDeskVer(false)
+    @JvmOverloads
+    fun performGet(url: String, timeoutMillis: Long = 20_000): AppResponse =
+        callRequest(url, timeoutMillis).use { response ->
+            AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
         }
-    }
 
-    private fun setCookieDeskVer(deskVer: Boolean) {
-        val uri = URI.create("https://${HostHelper.host}/")
-        cookieStore.cookies.filter { it.name == "deskver" }.forEach {
-            cookieStore.remove(uri, it)
+    fun performGetRedirectUrlElseRequestUrl(url: String): String =
+        callRequest(url, 20_000).use { response ->
+            response.request.url.toString().ifEmpty { url }
         }
-        cookieStore.add(uri, HttpCookie("deskver", if (deskVer) "1" else "0"))
-    }
 
-    fun performGet(url: String): AppResponse {
-        val response = callRequest(url)
-        val body = response.body?.string()
-        return AppResponse(
-            requestUrl = url,
-            redirectUrl = response.request.url.toString(),
-            responseBody = body ?: "",
-            code = response.code
-        )
-    }
-
-    fun performGetRedirectUrlElseRequestUrl(url: String): String {
-        val response = callRequest(url)
-        val redirectUrl = response.request.url.toString()
-        return redirectUrl.ifEmpty { url }
-    }
-
-    fun performGetFull(url: String): AppResponse {
-        val response = callRequest(url, true)
-        val body = response.body?.string()
-        return AppResponse(url, response.request.url.toString(), body ?: "", response.code)
-    }
+    fun performGetFull(url: String): AppResponse =
+        callRequest(url, true, 20_000).use { response ->
+            AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
+        }
 
     fun postMultipart(url: String, values: List<Pair<String, String>>): AppResponse {
         // Use the imgur image upload API as documented at https://api.imgur.com/endpoints/image
@@ -130,16 +129,15 @@ class Http private constructor(context: Context, appName: String, appVersion: St
 
         val request = Request.Builder()
             .headers(buildRequestHeaders(userAgent))
-            .url(prepareUrl(url))
+            .url(normalizeRequestUrl(url))
             .post(requestBody)
             .build()
 
         try {
-            val response = client.newCall(request, desktopVersion = false).execute()
-            if (!response.isSuccessful) throw HttpException("Unexpected code $response")
-
-            val body = response.body?.string()
-            return AppResponse(url, response.request.url.toString(), body ?: "", response.code)
+            return client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw HttpException("Unexpected code $response")
+                AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
+            }
         } catch (ex: Exception) {
             throw HttpException(ex)
         }
@@ -161,18 +159,17 @@ class Http private constructor(context: Context, appName: String, appVersion: St
 
         val request = Request.Builder()
             .headers(buildRequestHeaders(FULL_USER_AGENT))
-            .url(prepareUrl(url))
+            .url(normalizeRequestUrl(url))
             .cacheControl(CacheControl.FORCE_NETWORK)
             .post(formBody)
             .build()
 
 
         try {
-            val response = client.newCall(request, true).execute()
-            if (!response.isSuccessful) throw HttpException("Unexpected code $response")
-
-            val body = response.body?.string()
-            return AppResponse(url, response.request.url.toString(), body ?: "", response.code)
+            return client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw HttpException("Unexpected code $response")
+                AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
+            }
         } catch (ex: Exception) {
             throw HttpException(ex)
         }
@@ -195,18 +192,17 @@ class Http private constructor(context: Context, appName: String, appVersion: St
 
         val request = Request.Builder()
             .headers(buildRequestHeaders(userAgent))
-            .url(prepareUrl(url))
+            .url(normalizeRequestUrl(url))
             .cacheControl(CacheControl.FORCE_NETWORK)
             .post(formBody)
             .build()
 
 
         try {
-            val response = client.newCall(request, false).execute()
-            if (!response.isSuccessful) throw HttpException("Unexpected code $response")
-
-            val body = response.body?.string()
-            return AppResponse(url, response.request.url.toString(), body ?: "", response.code)
+            return client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw HttpException("Unexpected code $response")
+                AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
+            }
         } catch (ex: Exception) {
             throw HttpException(ex)
         }
@@ -220,18 +216,17 @@ class Http private constructor(context: Context, appName: String, appVersion: St
 
         val request = Request.Builder()
             .headers(buildRequestHeaders(userAgent))
-            .url(prepareUrl(url))
+            .url(normalizeRequestUrl(url))
             .cacheControl(CacheControl.FORCE_NETWORK)
             .post(body)
             .build()
 
 
         try {
-            val response = client.newCall(request, false).execute()
-            if (!response.isSuccessful) throw HttpException("Unexpected code $response")
-
-            val body2 = response.body?.string()
-            return AppResponse(url, response.request.url.toString(), body2 ?: "", response.code)
+            return client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw HttpException("Unexpected code $response")
+                AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
+            }
         } catch (ex: Exception) {
             throw HttpException(ex)
         }
@@ -284,15 +279,14 @@ class Http private constructor(context: Context, appName: String, appVersion: St
 
         val request = Request.Builder()
             .headers(buildRequestHeaders(userAgent))
-            .url(prepareUrl(url))
+            .url(normalizeRequestUrl(url))
             .post(requestBody)
             .build()
         try {
-            val response = client.newCall(request, false).execute()
-            if (!response.isSuccessful) throw HttpException("Unexpected code $response")
-
-            val body = response.body?.string()
-            return AppResponse(url, response.request.url.toString(), body ?: "", response.code)
+            return client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw HttpException("Unexpected code $response")
+                AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
+            }
         } catch (ex: Exception) {
             throw HttpException(ex)
         }
@@ -331,14 +325,21 @@ class Http private constructor(context: Context, appName: String, appVersion: St
         fun newClientBuilder(context: Context): OkHttpClient.Builder {
             return OkHttpClient.Builder()
                 .retryOnConnectionFailure(true)
-                .connectTimeout(15, TimeUnit.SECONDS) // connect timeout
+                .connectTimeout(8, TimeUnit.SECONDS)
                 .writeTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(30, TimeUnit.SECONDS)
+                .addInterceptor { chain ->
+                    val request = chain.request()
+                    PersistentCookieStore.withRequestMode(
+                        request.header("User-Agent") == FULL_USER_AGENT,
+                        request.tag(Boolean::class.javaObjectType) == true
+                    ) { chain.proceed(request) }
+                }
                 .cookieJar(
                     JavaNetCookieJar(
                         CookieManager(
                             PersistentCookieStore.getInstance(context),
-                            ACCEPT_ALL
+                            ACCEPT_ORIGINAL_SERVER
                         )
                     )
                 )
@@ -357,19 +358,30 @@ class Http private constructor(context: Context, appName: String, appVersion: St
             )
             headersBuilder.add("User-Agent", userAgent)
 
-            headersBuilder.add(
-                "Connection",
-                "close"
-            )// https://stackoverflow.com/questions/52726909/java-io-ioexception-unexpected-end-of-stream-on-connection
             return headersBuilder.build()
         }
 
-        fun OkHttpClient.newCall(request: Request, desktopVersion: Boolean): Call {
-            PersistentCookieStore.desktopVersion = desktopVersion
-            return newCall(request)
-        }
     }
 }
+
+internal fun normalizeRequestUrl(url: String): String {
+    val absoluteUrl = when {
+        url.startsWith("//") -> "https:$url"
+        url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true) -> url
+        else -> "https://$url"
+    }
+    val parsed = absoluteUrl.toHttpUrlOrNull() ?: return absoluteUrl
+    return when (parsed.host) {
+        "ds-assets.cdn.devapps.ru" -> parsed.newBuilder()
+            .scheme("https").host(HostHelper.host).port(443)
+            .encodedPath("/s${parsed.encodedPath}").build().toString()
+        "4pda.ru", "www.4pda.ru", "4pda.to", "www.4pda.to" ->
+            if (parsed.host == HostHelper.host && parsed.isHttps && parsed.port == 443) absoluteUrl
+            else parsed.newBuilder().scheme("https").host(HostHelper.host).port(443).build().toString()
+        else -> absoluteUrl
+    }
+}
+
 
 enum class FileForm(val formName: String) {
     FileUpload("FILE_UPLOAD")

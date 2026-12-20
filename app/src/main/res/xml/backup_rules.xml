@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="cookieStore.json" />
+    <exclude domain="file" path="cookieStore.json.bak" />
+    <exclude domain="file" path="cookieStore.json.new" />
+    <exclude domain="external" path="cookieStore.json" />
+</full-backup-content>

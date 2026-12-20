@@ -118,7 +118,7 @@ class NotesListFragment : BaseListFragment() {
         val list: MutableList<MenuListDialog> = ArrayList()
         addLinksSubMenu(list, topic)
         list.add(MenuListDialog(App.getContext().getString(R.string.delete)) {
-            MaterialDialog.Builder(context!!)
+            MaterialDialog.Builder(requireContext())
                     .title(R.string.confirm_action)
                     .content(R.string.ask_delete_note)
                     .cancelable(true)

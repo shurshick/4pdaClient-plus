@@ -2,6 +2,7 @@ package org.softeg.slartus.forpdaplus;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.AsyncTask;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,15 +15,17 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import com.afollestad.materialdialogs.MaterialDialog;
-import com.nostra13.universalimageloader.core.ImageLoader;
-import com.nostra13.universalimageloader.core.assist.FailReason;
-import com.nostra13.universalimageloader.core.listener.SimpleImageLoadingListener;
+import com.afollestad.materialdialogs.DialogAction;
 
 import org.softeg.slartus.forpdaapi.ProfileApi;
 import org.softeg.slartus.forpdaapi.classes.LoginFormData;
 import org.softeg.slartus.forpdaplus.common.AppLog;
 
+import java.io.IOException;
 import java.lang.ref.WeakReference;
+
+import okhttp3.Response;
+import ru.slartus.http.Http;
 
 import timber.log.Timber;
 
@@ -42,6 +45,8 @@ public class LoginDialog {
     private final ProgressBar mProgressBar;
 
     private final Context mContext;
+    private MaterialDialog dialog;
+    private CapTask capTask;
 
     LoginDialog(Context context) {
         mContext = context;
@@ -54,8 +59,19 @@ public class LoginDialog {
         username_edit = mView.findViewById(R.id.username_edit);
         password_edit = mView.findViewById(R.id.password_edit);
         privacy_checkbox = mView.findViewById(R.id.privacy_checkbox);
-        new CapTask(App.getContext()).execute();
+        mImageView.setOnClickListener(v -> loadCaptcha());
+        loadCaptcha();
         loadData();
+    }
+
+    private void loadCaptcha() {
+        if (capTask != null && capTask.getStatus() != AsyncTask.Status.FINISHED) return;
+        capTime = null;
+        capSig = null;
+        mImageView.setImageDrawable(null);
+        if (dialog != null) dialog.getActionButton(DialogAction.POSITIVE).setEnabled(false);
+        capTask = new CapTask(App.getContext());
+        capTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
     protected View getView() {
@@ -69,8 +85,7 @@ public class LoginDialog {
                 privacy_checkbox.isChecked(),
                 ((EditText) mView.findViewById(R.id.cap_value_ed)).getText().toString(),
                 capTime, capSig);
-        loginTask.execute(username_edit.getText().toString(), password_edit.getText().toString(),
-                Boolean.toString(privacy_checkbox.isChecked()));
+        loginTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
     private void saveData() {
@@ -94,11 +109,17 @@ public class LoginDialog {
                 .positiveText(R.string.login)
                 .negativeText(R.string.cancel)
                 .onPositive((dialog1, which) -> loginDialog.connect())
+                .dismissListener(d -> {
+                    if (loginDialog.capTask != null && loginDialog.capTask.getStatus() != AsyncTask.Status.FINISHED)
+                        loginDialog.capTask.cancel(true);
+                })
                 .build();
+        loginDialog.dialog = dialog;
         Window window = dialog.getWindow();
         assert window != null;
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.show();
+        dialog.getActionButton(DialogAction.POSITIVE).setEnabled(loginDialog.capTime != null && loginDialog.capSig != null);
     }
 
     public static void logout(Context context) {
@@ -113,6 +134,7 @@ public class LoginDialog {
     public class CapTask extends AsyncTask<String, Void, LoginFormData> {
 
         private final WeakReference<Context> context;
+        private Bitmap captchaBitmap;
 
         CapTask(Context context) {
             this.context = new WeakReference<>(context);
@@ -121,7 +143,15 @@ public class LoginDialog {
         @Override
         protected LoginFormData doInBackground(String... params) {
             try {
-                return ProfileApi.getLoginForm(this.context.get());
+                LoginFormData form = ProfileApi.getLoginForm(this.context.get());
+                try (Response response = Http.Companion.getInstance().callRequestWithDesktopAgent(form.getCapPath(), 12_000L)) {
+                    if (!response.isSuccessful() || response.body() == null)
+                        throw new IOException("Failed to load captcha: HTTP " + response.code());
+                    captchaBitmap = BitmapFactory.decodeStream(response.body().byteStream());
+                    if (captchaBitmap == null)
+                        throw new IOException("Failed to decode captcha image");
+                }
+                return form;
             } catch (Exception e) {
                 LoginFormData loginFormData = new LoginFormData();
                 loginFormData.setError(e);
@@ -135,36 +165,22 @@ public class LoginDialog {
         }
 
         protected void onCancelled() {
-            Toast.makeText(mContext, R.string.canceled,
-                    Toast.LENGTH_SHORT).show();
+            mProgressBar.setVisibility(View.GONE);
         }
 
-
-        // can use UI thread here
+        @Override
         protected void onPostExecute(final LoginFormData loginFormData) {
-
+            mProgressBar.setVisibility(View.GONE);
             if (loginFormData.getError() == null) {
-                ImageLoader.getInstance().displayImage(loginFormData.getCapPath(), mImageView, new SimpleImageLoadingListener() {
-                    @Override
-                    public void onLoadingFailed(String imageUri, View view, FailReason failReason) {
-                        Toast.makeText(mContext, R.string.failed_load_captcha, Toast.LENGTH_SHORT).show();
-                        mProgressBar.setVisibility(View.GONE);
-                    }
-
-                    @Override
-                    public void onLoadingComplete(String imageUri, View view, Bitmap loadedImage) {
-                        mProgressBar.setVisibility(View.GONE);
-                    }
-                });
                 capTime = loginFormData.getCapTime();
                 capSig = loginFormData.getCapSig();
+                mImageView.setImageBitmap(captchaBitmap);
+                if (dialog != null && dialog.isShowing())
+                    dialog.getActionButton(DialogAction.POSITIVE).setEnabled(true);
             } else {
-
                 AppLog.e(mContext, loginFormData.getError());
-
             }
         }
-
     }
 
     public static class LoginTask extends AsyncTask<String, Void, Boolean> {

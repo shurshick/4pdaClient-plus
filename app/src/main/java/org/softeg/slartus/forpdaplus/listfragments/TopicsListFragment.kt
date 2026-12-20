@@ -37,7 +37,6 @@ import org.softeg.slartus.forpdaplus.listtemplates.NotesBrickInfo
 import org.softeg.slartus.forpdaplus.prefs.Preferences
 import org.softeg.slartus.forpdaplus.prefs.TopicsListPreferencesActivity
 import org.softeg.slartus.forpdaplus.prefs.TopicsPreferenceFragment
-import org.softeg.slartus.forpdaplus.repositories.InternetConnection
 import org.softeg.slartus.forpdaplus.repositories.UserInfoRepositoryImpl.Companion.instance
 import org.softeg.slartus.forpdaplus.tabs.ListViewMethodsBridge
 import java.io.IOException
@@ -108,14 +107,14 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
                 if (TextUtils.isEmpty(topic.id)) return
                 val list: MutableList<MenuListDialog> = ArrayList()
                 list.add(MenuListDialog(context.getString(R.string.navigate_getfirstpost)) { showSaveNavigateActionDialog(topic, Topic.NAVIGATE_VIEW_FIRST_POST, "") })
-                list.add(MenuListDialog(getContext()!!.getString(R.string.navigate_getlastpost)) { showSaveNavigateActionDialog(topic, Topic.NAVIGATE_VIEW_LAST_POST, "view=getlastpost") })
-                list.add(MenuListDialog(getContext()!!.getString(R.string.navigate_getnewpost)) { showSaveNavigateActionDialog(topic, Topic.NAVIGATE_VIEW_NEW_POST, "view=getnewpost") })
-                list.add(MenuListDialog(getContext()!!.getString(R.string.navigate_last_url)) {
+                list.add(MenuListDialog(requireContext().getString(R.string.navigate_getlastpost)) { showSaveNavigateActionDialog(topic, Topic.NAVIGATE_VIEW_LAST_POST, "view=getlastpost") })
+                list.add(MenuListDialog(requireContext().getString(R.string.navigate_getnewpost)) { showSaveNavigateActionDialog(topic, Topic.NAVIGATE_VIEW_NEW_POST, "view=getnewpost") })
+                list.add(MenuListDialog(requireContext().getString(R.string.navigate_last_url)) {
                     showSaveNavigateActionDialog(topic, Topic.NAVIGATE_VIEW_LAST_URL,
                             TopicUtils.getUrlArgs(topic.id, Topic.NAVIGATE_VIEW_LAST_URL.toString(), "")
                                     ?: "")
                 })
-                list.add(MenuListDialog(getContext()!!.getString(R.string.notes_by_topic)) {
+                list.add(MenuListDialog(requireContext().getString(R.string.notes_by_topic)) {
                     val args = Bundle()
                     args.putString(NotesListFragment.TOPIC_ID_KEY, topic.id.toString())
                     MainActivity.showListFragment(topic.id.toString(), NotesBrickInfo().name, args)
@@ -148,37 +147,35 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
         Toast.makeText(context, R.string.request_sent, Toast.LENGTH_SHORT).show()
         topic.inProgress(true)
         adapter?.notifyDataSetChanged()
-        InternetConnection.instance.loadDataOnInternetConnected({
-            AppIOScope().launch {
-                try {
-                    val result = actionAsync()
+        AppIOScope().launch {
+            try {
+                val result = actionAsync()
 
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            App.getContext(),
-                            "\"" + topic.title.substring(
-                                0,
-                                min(10, topic.title.length - 1)
-                            ) + "...\": " + result,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        topic.inProgress(false)
-                        onSuccessAction?.let {
-                            it()
-                        }
-                    }
-                } catch (ex: Throwable) {
-                    withContext(Dispatchers.Main) {
-                        AppLog.e(context, ex)
-                    }
-                } finally {
-                    withContext(Dispatchers.Main) {
-                        topic.inProgress(false)
-                        adapter?.notifyDataSetChanged()
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        App.getContext(),
+                        "\"" + topic.title.substring(
+                            0,
+                            min(10, topic.title.length - 1)
+                        ) + "...\": " + result,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    topic.inProgress(false)
+                    onSuccessAction?.let {
+                        it()
                     }
                 }
+            } catch (ex: Throwable) {
+                withContext(Dispatchers.Main) {
+                    AppLog.e(context, ex)
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    topic.inProgress(false)
+                    adapter?.notifyDataSetChanged()
+                }
             }
-        })
+        }
     }
 
     private fun addToFavoritesAsync(topic: Topic, emailType: String?) {
@@ -205,6 +202,7 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
 
     private fun configureOptionsMenu(context: Context?, mHandler: Handler?, optionsMenu: MutableList<MenuListDialog>,
                                      listItem: IListItem) {
+        context ?: return
         val topic: Topic = if (listItem is Topic) {
             listItem
         } else {
@@ -212,7 +210,7 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
         }
         if (Client.getInstance().logined && !topic.isInProgress) {
             val isFavotitesList = FavoritesBrickInfo.NAME == listName
-            val title = if (isFavotitesList) context!!.getString(R.string.change_subscription) else context!!.getString(R.string.add_to_favorites)
+            val title = if (isFavotitesList) context.getString(R.string.change_subscription) else context.getString(R.string.add_to_favorites)
             optionsMenu.add(MenuListDialog(title) {
                 TopicUtils.showSubscribeSelectTypeDialog(context, mHandler!!, topic) { emailType -> addToFavoritesAsync(topic, emailType) }
             })
@@ -275,7 +273,7 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
             if (!instance.getLogined()) {
                 Toast.makeText(context, "Залогиньтесь для просмотра тем форума!", Toast.LENGTH_LONG).show()
             }
-            execute(activity!!,
+            execute(requireActivity(),
                     getString(R.string.default_action), String.format("%s.navigate_action", listName),
                     arrayOf(getString(R.string.navigate_getfirstpost), getString(R.string.navigate_getlastpost), getString(R.string.navigate_getnewpost), getString(R.string.navigate_last_url)),
                     arrayOf(Topic.NAVIGATE_VIEW_FIRST_POST, Topic.NAVIGATE_VIEW_LAST_POST, Topic.NAVIGATE_VIEW_NEW_POST, Topic.NAVIGATE_VIEW_LAST_URL),
@@ -360,7 +358,7 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
                 context, TopicsListPreferencesActivity::class.java)
         //settingsActivity.putExtra("LIST_NAME",getListName());
         TopicsPreferenceFragment.ListName = listName
-        context!!.startActivity(settingsActivity)
+        requireContext().startActivity(settingsActivity)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -378,8 +376,9 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
-        if (menu.findItem(R.id.list_settings_item) != null)
-        inflater.inflate(R.menu.topics, menu)
+        if (menu.findItem(R.id.list_settings_item) != null) {
+            inflater.inflate(R.menu.topics, menu)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

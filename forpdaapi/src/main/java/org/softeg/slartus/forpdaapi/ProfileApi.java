@@ -14,6 +14,7 @@ import org.softeg.slartus.hosthelper.HostHelper;
 
 import java.io.IOException;
 import java.net.HttpCookie;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -22,8 +23,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import kotlin.Pair;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
 import okhttp3.Response;
 import ru.slartus.http.AppResponse;
 import ru.slartus.http.Http;
@@ -95,30 +94,15 @@ public class ProfileApi {
             return loginResult;
         }
 
-        String errorMsg = null;
-
-        for (HttpCookie cookie : Http.Companion.getInstance().getCookieStore().getCookies()) {
-            if (!"deleted".equals(cookie.getValue()) && "member_id".equals(cookie.getName())) {
-                // id пользователя. если он есть - логин успешный
-
-                loginResult.setUserId(cookie.getValue());
-                loginResult.setUserLogin(cookie.getValue());
+        for (HttpCookie cookie : Http.Companion.getInstance().getCookieStore()
+                .get(URI.create("https://" + HostHelper.getHost() + "/forum/"))) {
+            if (!"member_id".equals(cookie.getName())) continue;
+            String memberId = cookie.getValue();
+            if (!TextUtils.isEmpty(memberId) && !"deleted".equals(memberId) && !"0".equals(memberId)) {
+                loginResult.setUserId(memberId);
                 loginResult.setSuccess(true);
                 break;
-            } else if ("deleted".equals(cookie.getValue())) {
-                errorMsg = "Неправильный логин, пароль или капча!";
-            } else //noinspection StatementWithEmptyBody
-                if ("pass_hash".equals(cookie.getName())) {
-                    // хэш пароля
-                } else //noinspection StatementWithEmptyBody
-                    if ("session_id".equals(cookie.getName())) {
-                        // id сессии
-                    }
-        }
-
-        if (errorMsg != null) {
-            loginResult.setLoginError(errorMsg);
-            return loginResult;
+            }
         }
 
         checkLogin(res, loginResult);
@@ -179,26 +163,27 @@ public class ProfileApi {
         return Jsoup.parse(httpClient.performGet("https://" + HostHelper.getHost() + "/forum/index.php?showuser=" + userID).getResponseBody()).select("div.user-box > h1").first().text();
     }
 
-    private static String RequestUrl(OkHttpClient client, String url) throws IOException {
-        Request request = new Request.Builder()
-                .headers(Http.buildRequestHeaders(Http.FULL_USER_AGENT, false))
-                .url(url)
-                .build();
-
-        Response response = Http.Companion.newCall(client, request, true).execute();
-        return response.body().string();
+    private static String requestLoginPage(String url) throws IOException {
+        try (Response response = Http.Companion.getInstance().callRequestWithDesktopAgent(url, 12_000)) {
+            if (response.body() == null) throw new IOException("Empty response");
+            return response.body().string();
+        }
     }
 
     public static LoginFormData getLoginForm(Context context) throws IOException {
-        PersistentCookieStore.Companion.getInstance(context).removeAll();
-        OkHttpClient client = Http.newClientBuilder(context).build();
+        PersistentCookieStore.Companion.getInstance(context).clearSession();
 
-        String prevPage = RequestUrl(client, "https://" + HostHelper.getHost() + "/forum/index.php?act=auth");
+        String prevPage = requestLoginPage("https://" + HostHelper.getHost() + "/forum/index.php?act=auth");
+        try {
+            return parseLoginForm(prevPage);
+        } catch (NotReportException ignored) {
+            // Some forum responses contain only the link to the full login form.
+        }
         Matcher m = Pattern.compile("act=auth[^\"]*[;&]k=([^&\"]*)", Pattern.CASE_INSENSITIVE).matcher(prevPage);
         String k = UUID.randomUUID().toString();
         if (m.find())
             k = m.group(1);
-        String page = RequestUrl(client, "https://" + HostHelper.getHost() + "/forum/index.php?act=auth&k=" + k);
+        String page = requestLoginPage("https://" + HostHelper.getHost() + "/forum/index.php?act=auth&k=" + k);
         return parseLoginForm(page);
     }
 

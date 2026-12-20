@@ -72,7 +72,7 @@ class UserReputationFragment : BrickFragmentListBase() {
     }
 
     override fun onItemClick(parent: AdapterView<*>?, view: View, position: Int, id: Long) {
-        activity!!.openContextMenu(view)
+        requireActivity().openContextMenu(view)
     }
 
     override fun onLoadFinished(loader: Loader<ListData>, data: ListData) {
@@ -146,7 +146,7 @@ class UserReputationFragment : BrickFragmentListBase() {
         return loader!!
     }
 
-    private class ItemsLoader(context: Context?, val args: Bundle) : AsyncTaskLoader<ListData>(context!!) {
+    private class ItemsLoader(context: Context?, val args: Bundle) : AsyncTaskLoader<ListData>(requireNotNull(context)) {
         var mApps: ListData? = null
 
         /**
@@ -235,7 +235,7 @@ class UserReputationFragment : BrickFragmentListBase() {
     }
 
     private class ListAdapter(context: Context?, data: ArrayList<out IListItem>) : BaseAdapter() {
-        private val mInflater: LayoutInflater = context!!.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
+        private val mInflater: LayoutInflater = LayoutInflater.from(requireNotNull(context))
         private var mData: ArrayList<out IListItem> = data
 
 

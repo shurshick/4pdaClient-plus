@@ -1,11 +1,9 @@
 package org.softeg.slartus.forpdaplus.repositories
 
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.softeg.slartus.forpdaplus.App
 import org.softeg.slartus.forpdaplus.R
@@ -39,72 +37,59 @@ class UserInfoRepositoryImpl(
         return _userInfo.value.logined
     }
 
-    private var tempUserInfo: UserInfo =
-        UserInfo(name = App.getInstance().getString(R.string.guest))
-
     init {
         App.getInstance().addToDisposable(
             cookieStore
                 .memberId
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
                 .subscribe { memberId ->
-                    setNewUserInfo(
-                        if (memberId == "deleted" || memberId.isNullOrEmpty())
+                    _userInfo.update { current ->
+                        if (memberId == "deleted" || memberId.isNullOrEmpty() || memberId == "0")
                             UserInfo(name = App.getInstance().getString(R.string.guest))
-                        else
-                            _userInfo.value.copy(
-                                id = memberId,
-                                logined = true
-                            )
-                    )
+                        else current.copy(id = memberId, logined = true)
+                    }
                 })
         AppIOScope().launch {
             qmsCountParser.data
                 .distinctUntilChanged()
                 .collect { item ->
-                    if(item.count!=0) {
-                        setQmsCount(item.count ?: 0)
-                    }
+                    item.count?.let(::setQmsCount)
                 }
         }
         AppIOScope().launch {
             mentionsCountParser.data
                 .distinctUntilChanged()
                 .collect { item ->
-                    if(item.count!=0) {
-                        setMentionsCount(item.count ?: 0)
-                    }
+                    item.count?.let(::setMentionsCount)
                 }
         }
     }
 
-    private fun setNewUserInfo(value: UserInfo) {
-        _userInfo.value = value
-        tempUserInfo = value
-    }
+    fun getLogined() = _userInfo.value.logined
 
-    fun getLogined() = tempUserInfo.logined
+    fun getId() = _userInfo.value.id
 
-    fun getId() = tempUserInfo.id
+    fun getName() = _userInfo.value.name
 
-    fun getName() = tempUserInfo.name
-    fun getQmsCount() = tempUserInfo.qmsCount
+    fun getQmsCount() = _userInfo.value.qmsCount
 
     fun setMentionsCount(value: Int?) {
-        setNewUserInfo(_userInfo.value.copy(mentionsCount = value))
+        _userInfo.update { it.copy(mentionsCount = value) }
     }
 
     override fun setQmsCount(value: Int?) {
-        setNewUserInfo(_userInfo.value.copy(qmsCount = value))
+        _userInfo.update { it.copy(qmsCount = value) }
     }
 
     fun setName(value: String) {
-        setNewUserInfo(_userInfo.value.copy(name = value))
+        _userInfo.update { it.copy(name = value) }
+    }
+
+    fun setLoggedIn(id: String, name: String) {
+        _userInfo.update { it.copy(id = id, name = name, logined = true) }
     }
 
     fun clear() {
-        setNewUserInfo(UserInfo(name = App.getInstance().getString(R.string.guest)))
+        _userInfo.value = UserInfo(name = App.getInstance().getString(R.string.guest))
     }
 
     companion object {

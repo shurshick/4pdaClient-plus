@@ -583,7 +583,7 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
             builder.append(parseBody(body));
 
             if (matcher.find()) {
-                builder.append("<script type=\"text/javascript\">function getCommentsData(){return '").append(matcher.group(1)).append("';}</script>");
+                builder.append("<script type=\"text/javascript\">function getCommentsData(){return ").append(org.json.JSONObject.quote(matcher.group(1)).replace("<", "\\u003c")).append(";}</script>");
                 builder.append("<script type=\"text/javascript\">kek(").append(getPostId()).append(", ").append(String.valueOf(Client.getInstance().getLogined())).append(");</script>");
             }
             builder.append("</div>");
@@ -609,7 +609,7 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
 
             body = Pattern.compile("<iframe[^><]*?src=\"http://www.youtube.com/embed/([^\"/]*)\".*?(?:</iframe>|/>)", Pattern.CASE_INSENSITIVE)
                     .matcher(body)
-                    .replaceAll("<a class=\"video-thumb-wrapper\" href=\"https?://www.youtube.com/watch?v=$1\"><img class=\"video-thumb\" width=\"480\" height=\"320\" src=\"https://img.youtube.com/vi/$1/0.jpg\"/></a>");
+                    .replaceAll("<a class=\"video-thumb-wrapper\" href=\"https://www.youtube.com/watch?v=$1\"><img class=\"video-thumb\" width=\"480\" height=\"320\" src=\"https://img.youtube.com/vi/$1/0.jpg\"/></a>");
             return body
                     // удаляем форму ответа
                     .replaceAll("<form[^>]*action=\"/wp-comments-post.php\"[^>]*>[\\s\\S]*</form>",

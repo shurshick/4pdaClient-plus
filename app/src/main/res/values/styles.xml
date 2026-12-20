@@ -3,8 +3,10 @@
 
     <style name="MainThemeLight.AppBarOverlay" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
 
-    <style name="MainThemeLight" parent="Theme.AppCompat.Light.DarkActionBar">
-        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    <style name="MainThemeLightPlatform" parent="Theme.AppCompat.Light.DarkActionBar" />
+    <style name="MainThemeDarkPlatform" parent="Theme.AppCompat" />
+
+    <style name="MainThemeLight" parent="MainThemeLightPlatform">
         <item name="actionModeBackground">@color/actionbar_background_light</item>
         <item name="android:actionModeBackground">@color/actionbar_background_light</item>
         <item name="windowActionBar">false</item>
@@ -43,8 +45,7 @@
         <item name="android:listViewStyle">@style/list_divider_style_light</item>
     </style>
 
-    <style name="MainThemeDark" parent="Theme.AppCompat">
-        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    <style name="MainThemeDark" parent="MainThemeDarkPlatform">
         <item name="actionModeBackground">@color/actionbar_background_dark</item>
         <item name="android:actionModeBackground">@color/actionbar_background_dark</item>
         <item name="windowActionBar">false</item>

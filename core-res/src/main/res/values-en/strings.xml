@@ -36,7 +36,7 @@
     <string name="Delete">Delete</string>
     <string name="SureDeleteFile">Confirm deletion?</string>
     <string name="CookiesFileNotFound">Cookies File Not Found</string>
-    <string name="CookiesFileDeleted">Cookies File Deleted</string>
+    <string name="CookiesFileDeleted">Cookies cleared</string>
     <string name="FailedDeleteCookies">Failed Delete Cookies</string>
     <string name="ChangesHistory">Changes history</string>
     <string name="Recomend">Recommend this app</string>

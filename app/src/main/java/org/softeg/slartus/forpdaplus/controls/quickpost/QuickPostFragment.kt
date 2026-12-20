@@ -108,7 +108,7 @@ class QuickPostFragment : Fragment() {
         sendButton.setOnClickListener { startPost() }
         sendButton.setOnLongClickListener {
             hideKeyboard()
-            newPost(activity!!, mForumId!!, mTopicId!!, mAuthKey!!,
+            newPost(requireActivity(), mForumId!!, mTopicId!!, mAuthKey!!,
                     postBody, parentTag)
             LogUtil.D("QUICK BOOM", "key $mAuthKey")
             true
@@ -147,10 +147,10 @@ class QuickPostFragment : Fragment() {
             return
         }
         if (Preferences.Topic.confirmSend==true) {
-            val inflater = activity!!.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
+            val inflater = requireActivity().getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
             val view = inflater.inflate(R.layout.send_post_confirm_dialog, null as ViewGroup?)!!
             val checkBox = view.findViewById<CheckBox>(R.id.chkConfirmationSend)
-            MaterialDialog.Builder(activity!!)
+            MaterialDialog.Builder(requireActivity())
                     .title(R.string.confirm_action)
                     .customView(view, true)
                     .positiveText(R.string.send)

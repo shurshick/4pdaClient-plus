@@ -39,7 +39,6 @@ import org.softeg.slartus.forpdaplus.classes.common.ExtUrl
 import org.softeg.slartus.forpdaplus.common.AppLog
 import org.softeg.slartus.forpdaplus.fragments.WebViewFragment
 import org.softeg.slartus.forpdaplus.prefs.Preferences
-import org.softeg.slartus.forpdaplus.repositories.InternetConnection
 import org.softeg.slartus.hosthelper.HostHelper
 import java.util.*
 import java.util.regex.Pattern
@@ -155,33 +154,31 @@ class MentionsListFragment : WebViewFragment() {
 
     fun load(startNum: Int) {
         setLoading(true)
-        InternetConnection.instance.loadDataOnInternetConnected({
-            GlobalScope.launch(Dispatchers.IO) {
-                try {
-                    val pageBody = Client.getInstance()
-                        .performGet("${URL}&st=$startNum")
-                        .responseBody
-                    Client.getInstance().check(pageBody)
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                val pageBody = Client.getInstance()
+                    .performGet("${URL}&st=$startNum")
+                    .responseBody
+                Client.getInstance().check(pageBody)
 
-                    val mentions = MentionsParser.instance.parseMentions(pageBody)
-                    val body = MentionsHtmlBuilder(mentions).build()
-                    withContext(Dispatchers.Main) {
-                        setMentionsResult(mentions)
-                        if (isAdded) {
-                            setLoading(false)
-                            showHtmlBody(body)
-                        }
+                val mentions = MentionsParser.instance.parseMentions(pageBody)
+                val body = MentionsHtmlBuilder(mentions).build()
+                withContext(Dispatchers.Main) {
+                    setMentionsResult(mentions)
+                    if (isAdded) {
+                        setLoading(false)
+                        showHtmlBody(body)
                     }
-                    Client.getInstance().check(
-                        Client.getInstance()
-                            .performGet(URL)
-                            .responseBody
-                    )
-                } catch (ex: Throwable) {
-                    AppLog.e(ex)
                 }
+                Client.getInstance().check(
+                    Client.getInstance()
+                        .performGet(URL)
+                        .responseBody
+                )
+            } catch (ex: Throwable) {
+                AppLog.e(ex)
             }
-        })
+        }
     }
 
     override fun getContext(): Context? {
@@ -268,13 +265,13 @@ class MentionsListFragment : WebViewFragment() {
 
             val postsPerPage: Int = mentionsResult!!.getPostsPerPageCount()
 
-            val page = context!!.getString(R.string.page_short)
+            val page = requireContext().getString(R.string.page_short)
             for (p in 0 until mentionsResult!!.getPagesCount()) {
                 pages[p] =
                     page + (p + 1) + " (" + ((p * postsPerPage + 1).toString() + "-" + (p + 1) * postsPerPage) + ")"
             }
 
-            MaterialDialog.Builder(context!!)
+            MaterialDialog.Builder(requireContext())
                 .title(R.string.jump_to_page)
                 .items(*pages)
                 .itemsCallbackSingleChoice(mentionsResult!!.getCurrentPage() - 1) { _, _, i, _ ->
@@ -347,37 +344,8 @@ class MentionsListFragment : WebViewFragment() {
 
         override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
 
-            if (url.contains("HTMLOUT.ru")) {
-                val uri = Uri.parse(url)
-                try {
-                    val function = uri.pathSegments[0]
-                    val query = uri.query
-                    var parameterTypes = arrayOfNulls<Class<*>>(0)
-                    var parameterValues = arrayOfNulls<String>(0)
-                    if (!TextUtils.isEmpty(query)) {
-                        val m = Pattern.compile("(.*?)=(.*?)(&|$)").matcher(query!!)
-                        val objs = ArrayList<String>()
-
-                        while (m.find()) {
-                            objs.add(m.group(2))
-                        }
-                        parameterValues = arrayOfNulls(objs.size)
-                        parameterTypes = arrayOfNulls(objs.size)
-                        for (i in objs.indices) {
-                            parameterTypes[i] = String::class.java
-                            parameterValues[i] = objs[i]
-                        }
-                    }
-                    val method = this.javaClass.getMethod(function, *parameterTypes)
-
-                    @Suppress("UNCHECKED_CAST")
-                    method.invoke(mainActivity, *parameterValues as Array<Any>)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-
+            if (org.softeg.slartus.forpdacommon.HtmlOutUtils.dispatchLegacyLink(url, this@MentionsListFragment))
                 return true
-            }
 
             IntentActivity.tryShowUrl(context as Activity?, mHandler, url, true, false)
 

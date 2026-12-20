@@ -679,20 +679,8 @@ class PreferencesActivity : BasePreferencesActivity() {
                 .negativeText(getString(R.string.no))
                 .onPositive { _: MaterialDialog?, _: DialogAction? ->
                     try {
-                        val f = File(cookieFilePath)
-                        if (!f.exists()) {
-                            Toast.makeText(
-                                activity, getString(R.string.CookiesFileNotFound) +
-                                        ": " + cookieFilePath, Toast.LENGTH_LONG
-                            ).show()
-                        }
-                        if (f.delete()) Toast.makeText(
-                            activity, getString(R.string.CookiesFileDeleted) +
-                                    ": " + cookieFilePath, Toast.LENGTH_LONG
-                        ).show() else Toast.makeText(
-                            activity, getString(R.string.FailedDeleteCookies) +
-                                    ": " + cookieFilePath, Toast.LENGTH_LONG
-                        ).show()
+                        getInstance(App.getContext()).removeAll()
+                        Toast.makeText(activity, getString(R.string.CookiesFileDeleted), Toast.LENGTH_LONG).show()
                     } catch (ex: Exception) {
                         AppLog.e(activity, ex)
                     }
@@ -769,16 +757,9 @@ class PreferencesActivity : BasePreferencesActivity() {
 
     companion object {
         private val NOTIFIERS_SERVICE_SOUND_REQUEST_CODE = App.getInstance().uniqueIntValue
-        private val appCookiesPath: String
-            get() = Preferences.System.systemDir + "4pda_cookies"
-
         @JvmStatic
         val cookieFilePath: String
-            get() {
-                var res = App.getInstance().preferences.getString("cookies.path", "") ?: ""
-                if (TextUtils.isEmpty(res)) res = appCookiesPath
-                return res.replace("/", File.separator)
-            }
+            get() = ru.slartus.http.PersistentCookieStore.getCookieFilePath(App.getInstance())
 
         @JvmStatic
         fun getStylesList(

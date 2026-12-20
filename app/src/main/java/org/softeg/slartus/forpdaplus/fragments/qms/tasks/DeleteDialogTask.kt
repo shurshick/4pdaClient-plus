@@ -17,7 +17,7 @@ class DeleteDialogTask internal constructor(qmsChatFragment: QmsChatFragment,
                                             private var ids: ArrayList<String>) : AsyncTask<ArrayList<String>, Void, Boolean>() {
 
 
-    private val dialog: MaterialDialog = MaterialDialog.Builder(qmsChatFragment.context!!)
+    private val dialog: MaterialDialog = MaterialDialog.Builder(qmsChatFragment.requireContext())
             .progress(true, 0)
             .content(R.string.deleting_dialogs)
             .build()

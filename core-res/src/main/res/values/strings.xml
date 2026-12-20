@@ -41,7 +41,7 @@
     <string name="Delete">Удалить</string>
     <string name="SureDeleteFile">Вы действительно хотите удалить файл?</string>
     <string name="CookiesFileNotFound">Файл cookies не найден</string>
-    <string name="CookiesFileDeleted">Файл cookies удален</string>
+    <string name="CookiesFileDeleted">Cookies очищены</string>
     <string name="FailedDeleteCookies">Не удалось удалить файл cookies</string>
     <string name="ChangesHistory">История изменений</string>
     <string name="Recomend">Рекомендую установить программу 4pda</string>

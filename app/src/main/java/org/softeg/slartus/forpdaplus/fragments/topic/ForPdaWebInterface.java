@@ -209,12 +209,7 @@ public class ForPdaWebInterface {
 
     @JavascriptInterface
     public void insertTextToPost(final String text) {
-        Runnable runnable = () -> new Handler().post(() -> getContext().insertTextToPost(text, -1));
-        if (android.os.Build.VERSION.SDK_INT >= 16) {
-            run(runnable);
-        } else {
-            getMainActivity().runOnUiThread(runnable);
-        }
+        run(() -> getContext().insertTextToPost(text, -1));
     }
 
     @JavascriptInterface
@@ -458,7 +453,7 @@ public class ForPdaWebInterface {
 
     @JavascriptInterface
     public void saveHtml(final String html) {
-        getMainActivity().runOnUiThread(() -> new SaveHtml(getMainActivity(), html, "Topic"));
+        run(() -> new SaveHtml(getMainActivity(), html, "Topic"));
     }
 
     /**
@@ -468,16 +463,20 @@ public class ForPdaWebInterface {
     public void selectionPostInfo(final String postId, final String postDate, final String userId,
                                   String userNick, String selection) {
         if (!TextUtils.isEmpty(postId) && !TextUtils.isEmpty(postDate) && !TextUtils.isEmpty(userNick))
-            getContext().insertQuote(postId, Functions.getForumDateTime(Functions.parseForumDateTime(postDate)), userNick, selection);
+            run(() -> getContext().insertQuote(postId, Functions.getForumDateTime(Functions.parseForumDateTime(postDate)), userNick, selection));
     }
 
     public void run(final Runnable runnable) {
-        //Почему-то перестало работать как раньше
-        /*if (Build.VERSION.SDK_INT < 17) {
-            runnable.run();
-        } else {
-            getMainActivity().runOnUiThread(runnable);
-        }*/
-        getMainActivity().runOnUiThread(runnable);
+        ThemeFragment fragment = contextRef.get();
+        if (fragment == null || fragment.getActivity() == null) return;
+        fragment.getActivity().runOnUiThread(() -> {
+            if (fragment.isAdded() && fragment.getView() != null) {
+                try {
+                    runnable.run();
+                } catch (RuntimeException ex) {
+                    AppLog.e(fragment.getActivity(), ex);
+                }
+            }
+        });
     }
 }

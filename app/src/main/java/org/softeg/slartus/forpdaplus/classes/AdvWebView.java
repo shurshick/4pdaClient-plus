@@ -5,6 +5,7 @@ import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Point;
 import android.os.Build;
+import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.annotation.RequiresApi;
@@ -17,11 +18,17 @@ import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.softeg.slartus.forpdaplus.AppTheme;
+import org.softeg.slartus.forpdaplus.R;
 import org.softeg.slartus.forpdaplus.common.AppLog;
 import org.softeg.slartus.forpdaplus.prefs.Preferences;
 
 import java.util.Calendar;
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
 
 import timber.log.Timber;
 
@@ -67,7 +74,8 @@ public class AdvWebView extends WebView {
 
         getSettings().setDomStorageEnabled(true);
         getSettings().setAllowFileAccess(true);
-        getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+        getSettings().setAllowContentAccess(false);
+        getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         getSettings().setAllowFileAccessFromFileURLs(false);
         getSettings().setAllowUniversalAccessFromFileURLs(false);
 
@@ -88,6 +96,39 @@ public class AdvWebView extends WebView {
         }*/
         setBackgroundColor(AppTheme.getThemeStyleWebViewBackground());
         //loadData("<html><head></head></html>", "text/html", "UTF-8");
+    }
+
+    private static final Pattern HEAD = Pattern.compile("<head\\b[^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EMBED = Pattern.compile("<(?:iframe|frame|object|embed)\\b", Pattern.CASE_INSENSITIVE);
+    private static final String PAGE_POLICY = "<meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'unsafe-inline' file:; frame-src 'none'; object-src 'none'; base-uri 'none'\">";
+
+    @Override
+    public void loadDataWithBaseURL(String baseUrl, String data, String mimeType, String encoding, String historyUrl) {
+        if (data != null && (mimeType == null || mimeType.equalsIgnoreCase("text/html"))) {
+            if (EMBED.matcher(data).find()) {
+                // A native bridge is exposed to every frame. Keep media accessible via links.
+                Document document = Jsoup.parse(data, baseUrl == null ? "" : baseUrl);
+                for (Element element : document.select("iframe, frame, object, embed")) {
+                    String target = element.absUrl(element.hasAttr("src") ? "src" : "data");
+                    Uri uri = Uri.parse(target);
+                    if (("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) && uri.getHost() != null) {
+                        Element link = new Element("a").attr("href", target)
+                                .text(getContext().getString(R.string.open_in_browser));
+                        element.replaceWith(link);
+                    } else {
+                        element.remove();
+                    }
+                }
+                data = document.outerHtml();
+            }
+            Matcher head = HEAD.matcher(data);
+            if (head.find()) {
+                data = data.substring(0, head.end()) + PAGE_POLICY + data.substring(head.end());
+            } else {
+                data = "<head>" + PAGE_POLICY + "</head>" + data;
+            }
+        }
+        super.loadDataWithBaseURL(baseUrl, data, mimeType, encoding, historyUrl);
     }
 
     private Point m_LastMotionEvent = null;
