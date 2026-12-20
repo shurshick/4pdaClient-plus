@@ -132,7 +132,7 @@ public abstract class NotifierBase {
 
 
         Intent viewIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(actionViewUrl));
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, viewIntent, 0);
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, viewIntent, PendingIntent.FLAG_IMMUTABLE);
         String CHANNEL_ID = "4pda_channel";// The id of the channel.
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {

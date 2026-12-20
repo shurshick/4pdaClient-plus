@@ -7,6 +7,7 @@ plugins {
 }
 
 android {
+    namespace "org.softeg.slartus.forpdaplus.forum.data"
     compileSdkVersion rootProject.compileSdkVersion
     defaultConfig {
         minSdkVersion rootProject.minSdk

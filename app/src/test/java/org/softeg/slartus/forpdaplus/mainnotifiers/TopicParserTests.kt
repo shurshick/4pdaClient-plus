@@ -3,9 +3,14 @@ package org.softeg.slartus.forpdaplus.mainnotifiers
 import org.jsoup.Jsoup
 import org.junit.Assert
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.softeg.slartus.forpdaapi.common.ParseFunctions
 import org.softeg.slartus.forpdaplus.TopicParser
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], manifest = Config.NONE)
 class TopicParserTests {
 
     @Test

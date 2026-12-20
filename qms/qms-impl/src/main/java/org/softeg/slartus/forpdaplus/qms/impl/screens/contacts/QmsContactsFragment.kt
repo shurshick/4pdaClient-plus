@@ -83,7 +83,7 @@ class QmsContactsFragment :
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.qms_contacts_search_item -> {
-                item.actionView.requestFocus()
+                item.actionView?.requestFocus()
                 true
             }
             else -> {

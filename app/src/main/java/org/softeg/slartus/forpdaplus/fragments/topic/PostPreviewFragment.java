@@ -115,12 +115,6 @@ public class PostPreviewFragment extends WebViewFragment {
 
         webView.getSettings().setDomStorageEnabled(true);
 
-        if (Build.VERSION.SDK_INT < 18)
-            //noinspection deprecation
-            webView.getSettings().setAppCacheMaxSize(1024 * 1024 * 8);
-        String appCachePath = App.getInstance().getCacheDir().getAbsolutePath();
-        webView.getSettings().setAppCachePath(appCachePath);
-        webView.getSettings().setAppCacheEnabled(true);
 
 
         webView.getSettings().setAllowFileAccess(true);

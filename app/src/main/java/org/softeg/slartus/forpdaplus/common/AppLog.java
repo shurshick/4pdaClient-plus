@@ -9,7 +9,6 @@ import android.widget.Toast;
 
 import com.afollestad.materialdialogs.MaterialDialog;
 
-import org.acra.ACRA;
 import org.apache.http.conn.ConnectTimeoutException;
 import org.softeg.slartus.forpdacommon.NotReportException;
 import org.softeg.slartus.forpdacommon.ShowInBrowserException;
@@ -91,7 +90,7 @@ public final class AppLog {
                         .positiveText(R.string.ok)
                         .show();
             } else {
-                ACRA.getErrorReporter().handleException(ex);
+                Log.e(TAG, "Unexpected error", ex);
             }
         } catch (Throwable error) {
             android.util.Log.e(TAG, error.toString());

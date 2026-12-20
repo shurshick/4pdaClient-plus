@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">ForPDA</string>
+    <string name="app_name" translatable="false">ForPDA+</string>
     <string name="prefs_appearance">Внешний вид</string>
     <string name="prefs_common">Общее</string>
     <string name="prefs_choose_style_summary">Выберите тему программы</string>

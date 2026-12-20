@@ -56,7 +56,6 @@ import org.softeg.slartus.forpdaplus.listfragments.IBrickFragment;
 import org.softeg.slartus.forpdaplus.listtemplates.BrickInfo;
 import org.softeg.slartus.forpdaplus.listtemplates.ListCore;
 import org.softeg.slartus.forpdaplus.listtemplates.NewsPagerBrickInfo;
-import org.softeg.slartus.forpdaplus.mainnotifiers.DonateNotifier;
 import org.softeg.slartus.forpdaplus.mainnotifiers.ForPdaVersionNotifier;
 import org.softeg.slartus.forpdaplus.mainnotifiers.NotifiersManager;
 import org.softeg.slartus.forpdaplus.prefs.Preferences;
@@ -253,7 +252,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             searchSettings = SearchSettingsDialogFragment.createDefaultSearchSettings();
 
             NotifiersManager notifiersManager = new NotifiersManager();
-            new DonateNotifier(notifiersManager).start(this);
             //new TopicAttentionNotifier(notifiersManager).start(this);
             if (!"rustore".equals(BuildConfig.target)) {
                 new ForPdaVersionNotifier(notifiersManager, 1, false).start(this);
@@ -264,8 +262,10 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
                     selectTab(TabsManager.getInstance().getTabByTag(TabsManager.getInstance().getCurrentFragmentTag()));
                 }
 
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+            if (Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
                 ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, MainActivity.REQUEST_WRITE_STORAGE);
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 113);
         } catch (Throwable ex) {
             AppLog.e(getApplicationContext(), ex);
         }
@@ -597,7 +597,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
                         Intent mStartActivity = new Intent(MainActivity.this, MainActivity.class);
                         int mPendingIntentId = 123456;
                         PendingIntent mPendingIntent = PendingIntent.getActivity(MainActivity.this, mPendingIntentId, mStartActivity,
-                                PendingIntent.FLAG_CANCEL_CURRENT);
+                                PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                         AlarmManager mgr = (AlarmManager) MainActivity.this.getSystemService(Context.ALARM_SERVICE);
                         assert mgr != null;
                         mgr.set(AlarmManager.RTC, System.currentTimeMillis() + 100, mPendingIntent);

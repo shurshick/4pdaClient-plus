@@ -20,7 +20,6 @@ import android.widget.*
 import android.preference.PreferenceScreen
 import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
-import kotlinx.android.synthetic.main.device_edit.*
 import org.softeg.slartus.forpdacommon.FilePath
 import org.softeg.slartus.forpdacommon.FileUtils
 import org.softeg.slartus.forpdacommon.NotReportException

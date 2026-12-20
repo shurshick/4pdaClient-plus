@@ -142,3 +142,6 @@ crashlytics.properties
 crashlytics-build.properties
 fabric.properties
 /keystore.properties
+
+# Local signing key for the fork
+/app/fork-release.p12

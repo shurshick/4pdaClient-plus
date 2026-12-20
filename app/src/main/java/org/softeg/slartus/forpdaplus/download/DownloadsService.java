@@ -63,7 +63,7 @@ public class DownloadsService {
                             })
                                     .execute(url);
                         } else {
-                            if (ContextCompat.checkSelfPermission(context1, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+                            if (android.os.Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(context1, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
                                 Toast.makeText(context1, R.string.no_permission, Toast.LENGTH_SHORT).show();
                             else
                                 new GetTempUrlTask(context1, uri -> {

@@ -22,7 +22,6 @@ import androidx.appcompat.app.ActionBar
 import com.afollestad.materialdialogs.MaterialDialog
 import com.nineoldandroids.view.ViewPropertyAnimator
 import io.paperdb.Paper
-import kotlinx.android.synthetic.main.fragment_mentions_list.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -58,6 +57,8 @@ class MentionsListFragment : WebViewFragment() {
 
     private var mWebviewexternals: WebViewExternals? = null
     private var buttonsPanel: FrameLayout? = null
+    private val bodyWebView: AdvWebView
+        get() = findViewById(R.id.body_webview) as AdvWebView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,9 +97,9 @@ class MentionsListFragment : WebViewFragment() {
                 .replace("\\", "\\\\")
                 .replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
             if (Build.VERSION.SDK_INT < 19)
-                body_webview.loadUrl("javascript:window['HtmlInParseLessContent']('$cssData');")
+                bodyWebView.loadUrl("javascript:window['HtmlInParseLessContent']('$cssData');")
             else
-                body_webview.evaluateJavascript(
+                bodyWebView.evaluateJavascript(
                     "window['HtmlInParseLessContent']('$cssData')"
                 ) { }
         }
@@ -129,18 +130,18 @@ class MentionsListFragment : WebViewFragment() {
         initSwipeRefreshLayout()
 
 
-        btnUp.setOnClickListener { this.onBtnUpClick() }
-        btnDown.setOnClickListener { this.onBtnDownClick() }
+        findViewById(R.id.btnUp).setOnClickListener { this.onBtnUpClick() }
+        findViewById(R.id.btnDown).setOnClickListener { this.onBtnDownClick() }
         mWebviewexternals = WebViewExternals(this)
         mWebviewexternals!!.loadPreferences(App.getInstance().preferences)
         configWebView()
         mWebviewexternals!!.setWebViewSettings()
 
-        body_webview.settings.loadWithOverviewMode = false
-        body_webview.settings.useWideViewPort = true
-        body_webview.settings.defaultFontSize = Preferences.Topic.fontSize
-        body_webview.addJavascriptInterface(this, "HTMLOUT")
-        body_webview.loadDataWithBaseURL(
+        bodyWebView.settings.loadWithOverviewMode = false
+        bodyWebView.settings.useWideViewPort = true
+        bodyWebView.settings.defaultFontSize = Preferences.Topic.fontSize
+        bodyWebView.addJavascriptInterface(this, "HTMLOUT")
+        bodyWebView.loadDataWithBaseURL(
             "https://${HostHelper.host}/forum/",
             "<html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\">" +
                     "</head><body bgcolor=" + AppTheme.currentBackgroundColorHtml + "></body></html>",
@@ -148,7 +149,7 @@ class MentionsListFragment : WebViewFragment() {
             "UTF-8",
             null
         )
-        registerForContextMenu(body_webview)
+        registerForContextMenu(bodyWebView)
         buttonsPanel = findViewById(R.id.buttonsPanel) as FrameLayout
     }
 
@@ -190,20 +191,20 @@ class MentionsListFragment : WebViewFragment() {
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     private fun configWebView() {
 
-        body_webview.settings.javaScriptEnabled = true
-        body_webview.settings.javaScriptCanOpenWindowsAutomatically = false
-        body_webview.settings.domStorageEnabled = true
-        body_webview.settings.allowFileAccess = true
+        bodyWebView.settings.javaScriptEnabled = true
+        bodyWebView.settings.javaScriptCanOpenWindowsAutomatically = false
+        bodyWebView.settings.domStorageEnabled = true
+        bodyWebView.settings.allowFileAccess = true
 
         if (App.getInstance().preferences.getBoolean("system.WebViewScroll", true)) {
-            body_webview.scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
-            body_webview.isScrollbarFadingEnabled = false
+            bodyWebView.scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
+            bodyWebView.isScrollbarFadingEnabled = false
         }
 
 
         mWebviewexternals!!.setWebViewSettings()
-        body_webview.webViewClient = MyWebViewClient()
-        body_webview.addJavascriptInterface(this, "HTMLOUT")
+        bodyWebView.webViewClient = MyWebViewClient()
+        bodyWebView.addJavascriptInterface(this, "HTMLOUT")
 
     }
 
@@ -213,7 +214,7 @@ class MentionsListFragment : WebViewFragment() {
 
     private fun showHtmlBody(body: String?) {
         try {
-            body_webview.loadDataWithBaseURL(
+            bodyWebView.loadDataWithBaseURL(
                 "https://${HostHelper.host}/forum/",
                 body ?: "",
                 "text/html",
@@ -294,7 +295,7 @@ class MentionsListFragment : WebViewFragment() {
     }
 
     override fun getWebView(): AdvWebView? {
-        return body_webview
+        return bodyWebView
     }
 
     override fun getWebViewClient(): WebViewClient {
@@ -335,11 +336,11 @@ class MentionsListFragment : WebViewFragment() {
     }
 
     private fun onBtnUpClick() {
-        body_webview.pageUp(true)
+        bodyWebView.pageUp(true)
     }
 
     private fun onBtnDownClick() {
-        body_webview.pageDown(true)
+        bodyWebView.pageDown(true)
     }
 
     private inner class MyWebViewClient : WebViewClient() {
@@ -401,7 +402,6 @@ class MentionsListFragment : WebViewFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (mentionsResult != null)
-            Paper.book().write(ARG_MENTIONS_RESULT, mentionsResult)
+        mentionsResult?.let { Paper.book().write(ARG_MENTIONS_RESULT, it) }
     }
 }

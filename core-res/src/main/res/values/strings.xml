@@ -3,7 +3,7 @@
     <string name="navigation_drawer_open">Открыть навигационную панель</string>
     <string name="navigation_drawer_close">Закрыть навигационную панель</string>
 
-    <string name="app_name">ForPDA</string>
+    <string name="app_name">ForPDA+</string>
     <string name="app_description">Неофициальный клиент для сайта 4pda.ru</string>
     <string name="ClaimDescription">Вам не нужно указывать здесь тему и сообщение,
         модератор автоматически получит эту информацию.

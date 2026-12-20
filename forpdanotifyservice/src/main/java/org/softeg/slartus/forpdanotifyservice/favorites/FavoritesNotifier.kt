@@ -117,7 +117,7 @@ class FavoritesNotifier(context: Context?) : NotifierBase(context) {
                     .apply {
                         action = "FAVORITES_ALARM"
                     }
-            return PendingIntent.getBroadcast(context, REQUEST_CODE_START, receiverIntent, flag)
+            return PendingIntent.getBroadcast(context, REQUEST_CODE_START, receiverIntent, flag or PendingIntent.FLAG_IMMUTABLE)
         }
 
         private fun restartTaskStatic(context: Context, useTimeOut: Boolean) {
@@ -129,7 +129,7 @@ class FavoritesNotifier(context: Context?) : NotifierBase(context) {
             alarm?.cancel(pendingIntent)
             val wakeUpTime = SystemClock.elapsedRealtime() + if (useTimeOut) (timeOut * 60000).toLong() else 0L
 
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.KITKAT) {
+            if (android.os.Build.VERSION.SDK_INT < 31 || alarm?.canScheduleExactAlarms() == true) {
                 alarm?.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent)
             } else {
                 alarm?.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent)

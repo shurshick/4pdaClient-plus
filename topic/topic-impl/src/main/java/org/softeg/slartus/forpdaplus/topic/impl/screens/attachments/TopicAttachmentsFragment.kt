@@ -91,7 +91,7 @@ class TopicAttachmentsFragment :
                 true
             }
             R.id.topic_attachments_search_item -> {
-                item.actionView.requestFocus()
+                item.actionView?.requestFocus()
                 true
             }
             else ->

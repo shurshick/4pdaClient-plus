@@ -222,11 +222,11 @@ public class QmsNotifier extends NotifierBase {
 
     private static final int REQUEST_CODE_START = 839264710;
 
-    private static PendingIntent getAlarmPendingIntent(Context context) {
+    private static PendingIntent getAlarmPendingIntent(Context context, int flags) {
         Intent receiverIntent = new Intent(context, AlarmReceiver.class);
         receiverIntent.setAction("QMS_ALARM");
         return PendingIntent.getBroadcast(context,
-                REQUEST_CODE_START, receiverIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+                REQUEST_CODE_START, receiverIntent, flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
 
@@ -251,13 +251,13 @@ public class QmsNotifier extends NotifierBase {
         Log.i(TAG, "checkQms.TimeOut: " + timeOut);
 
 
-        PendingIntent pendingIntent = getAlarmPendingIntent(context);
+        PendingIntent pendingIntent = getAlarmPendingIntent(context, PendingIntent.FLAG_CANCEL_CURRENT);
 
         AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarm != null) {
             alarm.cancel(pendingIntent);
             long wakeUpTime = SystemClock.elapsedRealtime() + (useTimeOut ? ((long) (timeOut * 60000)) : 0L);
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.KITKAT) {
+            if (android.os.Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()) {
                 alarm.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent);
             } else {
                 alarm.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent);
@@ -281,7 +281,7 @@ public class QmsNotifier extends NotifierBase {
         try {
             AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (alarm != null)
-                alarm.cancel(PendingIntent.getBroadcast(context, REQUEST_CODE_START, new Intent(context, AlarmReceiver.class), 0));
+                alarm.cancel(getAlarmPendingIntent(context, 0));
         } catch (Throwable ex) {
             Log.e(TAG, ex.toString());
         }

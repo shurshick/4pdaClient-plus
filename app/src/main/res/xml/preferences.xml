@@ -504,7 +504,7 @@
 
     </PreferenceScreen>
 
-    <PreferenceScreen android:title="Помочь проекту">
+    <PreferenceScreen android:title="Поддержать автора оригинала">
         <Preference
             android:key="Qiwi"
             android:summary="Перейти на форму выставления счета"

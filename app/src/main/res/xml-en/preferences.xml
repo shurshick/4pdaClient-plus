@@ -508,7 +508,7 @@
 
     </PreferenceScreen>
 
-    <PreferenceScreen android:title="Donate">
+    <PreferenceScreen android:title="Support the original author">
         <Preference
             android:key="Qiwi"
             android:summary="Go to the form of the invoice"

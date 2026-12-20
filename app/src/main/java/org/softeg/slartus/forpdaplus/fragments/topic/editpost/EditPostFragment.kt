@@ -27,7 +27,6 @@ import io.paperdb.Paper
 import io.reactivex.Single
 import io.reactivex.disposables.Disposable
 import io.reactivex.subjects.SingleSubject
-import kotlinx.android.synthetic.main.edit_post_plus.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.cancellable
@@ -65,6 +64,8 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
     private var txtPost: EditText? = null
     private var txtPostEditReason: EditText? = null
     private var btnAttachments: Button? = null
+    private val editReasonLayout: View?
+        get() = view?.findViewById(R.id.layout_edit_reason)
     private var progressSearch: ProgressBar? = null
     private var mEditpost: EditPost? = null
 
@@ -225,7 +226,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
                     txtPost!!.setSelection(txtPost!!.text.length)
                 }
             }
-            layout_edit_reason?.visibility = if (isNewPost) View.GONE else View.VISIBLE
+            editReasonLayout?.visibility = if (isNewPost) View.GONE else View.VISIBLE
             setDataFromExtras(args.getBundle("extras"))
 
             startLoadPost(forumId, topicId, postId, authKey)
@@ -313,8 +314,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        if (mEditpost != null)
-            Paper.book().write("EditPost", mEditpost)
+        mEditpost?.let { Paper.book().write("EditPost", it) }
         if (mAttachfilepaths.any())
             outState.putParcelableArray("AttachFilePaths", mAttachfilepaths.toTypedArray())
         outState.putString("lastSelectDirPath", lastSelectDirPath)
@@ -723,8 +723,8 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
     }
 
     private fun toggleEditReasonDialog() {
-        layout_edit_reason?.visibility =
-            if (layout_edit_reason?.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        editReasonLayout?.visibility =
+            if (editReasonLayout?.visibility == View.VISIBLE) View.GONE else View.VISIBLE
     }
 
     override fun onDestroy() {

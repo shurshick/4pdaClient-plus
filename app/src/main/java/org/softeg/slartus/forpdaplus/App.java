@@ -25,7 +25,6 @@ import com.nostra13.universalimageloader.core.download.BaseImageDownloader;
 import org.softeg.slartus.forpdacommon.ExtPreferences;
 import org.softeg.slartus.forpdanotifyservice.favorites.FavoritesNotifier;
 import org.softeg.slartus.forpdanotifyservice.qms.QmsNotifier;
-import org.softeg.slartus.forpdaplus.acra.AcraExtensionsKt;
 import org.softeg.slartus.forpdaplus.core.AppPreferences;
 import ru.softeg.slartus.forum.api.ForumRepository;
 import org.softeg.slartus.forpdaplus.db.DbHelper;
@@ -137,12 +136,6 @@ public class App extends MultiDexApplication {
         if (BuildConfig.DEBUG) {
             Timber.plant(new Timber.DebugTree());
         }
-    }
-
-    @Override
-    protected void attachBaseContext(Context base) {
-        super.attachBaseContext(base);
-        AcraExtensionsKt.configureAcra(this);
     }
 
     @Override

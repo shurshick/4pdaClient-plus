@@ -2,9 +2,14 @@ package org.softeg.slartus.mentions
 
 import org.junit.Assert
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.softeg.slartus.forpdaapi.parsers.MentionsParser
 import java.nio.charset.Charset
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], manifest = Config.NONE)
 class MentionsTests {
     @Test
     fun mentionsTest() {

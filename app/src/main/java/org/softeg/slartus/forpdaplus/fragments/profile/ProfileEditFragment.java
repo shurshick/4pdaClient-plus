@@ -107,9 +107,6 @@ public class ProfileEditFragment extends WebViewFragment {
 
         m_WebView.getSettings();
         m_WebView.getSettings().setDomStorageEnabled(true);
-        m_WebView.getSettings().setAppCacheMaxSize(1024 * 1024 * 8);
-        m_WebView.getSettings().setAppCachePath(getMainActivity().getApplicationContext().getCacheDir().getAbsolutePath());
-        m_WebView.getSettings().setAppCacheEnabled(true);
 
         m_WebView.getSettings().setAllowFileAccess(true);
 

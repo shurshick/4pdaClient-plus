@@ -47,7 +47,7 @@ class ForPdaVersionNotifier(
             var currentVersion = appVersion
             currentVersion = currentVersion.trim { it <= ' ' }
             val link =
-                "https://raw.githubusercontent.com/slartus/4pdaClient-plus/master/updateinfo.json"
+                "https://raw.githubusercontent.com/shurshick/4pdaClient-plus/modernization/updateinfo.json"
             try {
                 val client = Http.newClientBuilder(context).build()
                 val request = Request.Builder()
@@ -55,7 +55,7 @@ class ForPdaVersionNotifier(
                     .cacheControl(CacheControl.FORCE_NETWORK)// не исопльуем кеширование
                     .build()
 
-                val responseBody = client.newCall(request).execute().body()?.string()
+                val responseBody = client.newCall(request).execute().use { it.body?.string() }
 
                 val updateInfo = Gson().fromJson(responseBody, UpdateInfo::class.java)
 

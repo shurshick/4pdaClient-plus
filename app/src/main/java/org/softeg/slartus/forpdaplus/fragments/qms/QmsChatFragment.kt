@@ -26,8 +26,6 @@ import android.widget.ImageButton
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.afollestad.materialdialogs.MaterialDialog
-import kotlinx.android.synthetic.main.qms_chat.*
-import kotlinx.android.synthetic.main.theme.*
 import org.softeg.slartus.forpdaapi.post.EditAttach
 import org.softeg.slartus.forpdaapi.qms.QmsApi
 import org.softeg.slartus.forpdacommon.ExtPreferences
@@ -69,6 +67,8 @@ class QmsChatFragment : WebViewFragment() {
     private var messageText: String? = null
     private var sendTask: AsyncTask<ArrayList<String>, Void, Boolean>? = null
     private var btnAttachments: Button? = null
+    private val btnSend: ImageButton?
+        get() = view?.findViewById(R.id.btnSend)
 
     private var mMode: ActionMode? = null
     private var deleteMode: Boolean? = false
@@ -178,8 +178,6 @@ class QmsChatFragment : WebViewFragment() {
         registerForContextMenu(wvChat!!)
         wvChat?.apply {
             settings.domStorageEnabled = true
-            settings.setAppCachePath(mainActivity.applicationContext.cacheDir.absolutePath)
-            settings.setAppCacheEnabled(true)
             settings.allowFileAccess = true
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             settings.defaultFontSize = Preferences.Topic.fontSize

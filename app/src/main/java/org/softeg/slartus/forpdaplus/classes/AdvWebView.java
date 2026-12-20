@@ -58,8 +58,8 @@ public class AdvWebView extends WebView {
     private void init() {
         // gd = new GestureDetector(context, sogl);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // даём разрешение подгружать несекьюрные ресурсы из assets
-            getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+            // Allow compatible image loading for existing forum posts.
+            getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         }
         getSettings().setJavaScriptEnabled(true);
 
@@ -68,8 +68,8 @@ public class AdvWebView extends WebView {
         getSettings().setDomStorageEnabled(true);
         getSettings().setAllowFileAccess(true);
         getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
-        getSettings().setAllowFileAccessFromFileURLs(true); //Maybe you don't need this rule
-        getSettings().setAllowUniversalAccessFromFileURLs(true);
+        getSettings().setAllowFileAccessFromFileURLs(false);
+        getSettings().setAllowUniversalAccessFromFileURLs(false);
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR2)
             getSettings().setPluginState(WebSettings.PluginState.ON);// для воспроизведения видео
