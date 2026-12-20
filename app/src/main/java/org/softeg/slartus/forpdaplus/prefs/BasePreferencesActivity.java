@@ -30,8 +30,7 @@ public class BasePreferencesActivity extends PreferenceActivity {
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(AppTheme.getPrefsThemeStyleResID());
         super.onCreate(savedInstanceState);
-        if (App.getInstance().getPreferences().getBoolean("coloredNavBar", true))
-            getWindow().setNavigationBarColor(App.getInstance().getResources().getColor(AppTheme.getNavBarColor()));
+        AppTheme.applyNavigationBar(getWindow());
     }
 
     @Override

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
@@ -15,17 +16,17 @@
             android:orientation="vertical">
 
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp">
+                android:layout_marginTop="10dp">
 
-                <EditText
+                <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/username_edit"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/login_username"
                     android:inputType="textPersonName"
-                    android:minWidth="250dp"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
                     android:autofillHints="username" />
@@ -33,18 +34,19 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp">
+                android:layout_marginTop="10dp"
+                app:endIconMode="password_toggle">
 
-                <EditText
+                <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/password_edit"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="10dp"
                     android:hint="@string/login_password"
                     android:inputType="textPassword"
-                    android:minWidth="250dp"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
                     android:autofillHints="password" />
@@ -56,22 +58,22 @@
                 android:id="@+id/cap_img"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="10dp"
                 android:contentDescription="@string/captcha_image"
                 android:minHeight="150dp"/>
 
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp">
+                android:layout_marginTop="10dp">
 
-                <EditText
+                <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/cap_value_ed"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/login_capcha_hint"
                     android:inputType="number"
-                    android:minWidth="250dp"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
                     android:importantForAutofill="no" />
@@ -83,7 +85,7 @@
                 android:id="@+id/privacy_checkbox"
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="10dp"
                 android:checked="false"
                 android:text="@string/login_stealth"/>
         </LinearLayout>

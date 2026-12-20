@@ -4,7 +4,7 @@
 [![Android build](https://github.com/shurshick/4pdaClient-plus/actions/workflows/android.yml/badge.svg?branch=modernization)](https://github.com/shurshick/4pdaClient-plus/actions/workflows/android.yml)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE.txt)
 
-Неофициальный Android-клиент сайта 4PDA. Продолжение проекта [4pdaClient-plus](https://github.com/slartus/4pdaClient-plus) с обновлённой поддержкой Android, оптимизированной загрузкой данных и сохранением привычного интерфейса.
+Неофициальный Android-клиент сайта 4PDA. Продолжение проекта [4pdaClient-plus](https://github.com/slartus/4pdaClient-plus) с поддержкой современных Android, обновлённым интерфейсом Material 3 и ускоренной загрузкой данных.
 
 **[Скачать APK последней версии](https://github.com/shurshick/4pdaClient-plus/releases/latest)**
 
@@ -13,7 +13,7 @@
 - Новости 4PDA, статьи, изображения и комментарии.
 - Форум, темы, поиск, избранное и подписки.
 - Работа с аккаунтом, личными сообщениями QMS и вложениями.
-- Настройки внешнего вида, закладки и уведомления.
+- Светлая, тёмная и AMOLED-темы, нижняя навигация и боковая панель на широких экранах, настройки внешнего вида, закладки и уведомления.
 - Локальный кеш разделов форума.
 
 Все функции доступны без проверки лицензии приложения. Для действий от имени пользователя требуется аккаунт 4PDA.

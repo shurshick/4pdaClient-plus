@@ -13,6 +13,7 @@ import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -32,6 +33,7 @@ import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.fragment.app.DialogFragment;
@@ -50,6 +52,7 @@ import org.softeg.slartus.forpdacommon.NotReportException;
 import org.softeg.slartus.forpdacommon.PatternExtensions;
 import org.softeg.slartus.forpdaplus.App;
 import org.softeg.slartus.forpdaplus.AppTheme;
+import org.softeg.slartus.forpdaplus.BuildConfig;
 import org.softeg.slartus.forpdaplus.Client;
 import org.softeg.slartus.forpdaplus.IntentActivity;
 import org.softeg.slartus.forpdaplus.MainActivity;
@@ -97,6 +100,7 @@ import org.softeg.slartus.hosthelper.HostHelper;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -105,6 +109,7 @@ import java.util.regex.Pattern;
 
 import io.paperdb.Paper;
 import ru.slartus.http.AppResponse;
+import okhttp3.Call;
 import ru.slartus.http.Http;
 import timber.log.Timber;
 
@@ -126,7 +131,7 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
     private final Handler mHandler = new Handler();
 
     private String m_LastUrl;
-    private AppResponse lastResponse = null;
+    private long renderStartedAt;
     private ArrayList<SessionHistory> m_History = new ArrayList<>();
     private ExtTopic m_Topic;
     private Boolean m_SpoilFirstPost = true;
@@ -261,6 +266,7 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
         txtSearch = view.findViewById(R.id.txtSearch);
         pnlSearch = view.findViewById(R.id.pnlSearch);
         buttonsPanel = view.findViewById(R.id.buttonsPanel);
+        view.findViewById(R.id.topic_load_retry).setOnClickListener(v -> reloadTopic());
 
         view.findViewById(R.id.btnPrevSearch).setOnClickListener(view1 -> webView.findNext(false));
         view.findViewById(R.id.btnNextSearch).setOnClickListener(view1 -> webView.findNext(true));
@@ -292,7 +298,6 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
         hideMessagePanel();
         closeSearch();
         loadPreferences(App.getInstance().getPreferences());
-        showTheme(IntentActivity.normalizeThemeUrl(getArguments().getString(TOPIC_URL_KEY)));
 
 
         if (App.getInstance().getPreferences().getBoolean("pancilInActionBar", false)) {
@@ -303,6 +308,9 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
             fab.setOnClickListener(view1 -> toggleMessagePanelVisibility());
         }
         initWebView();
+        if (savedInstanceState == null) {
+            showTheme(IntentActivity.normalizeThemeUrl(getArguments().getString(TOPIC_URL_KEY)));
+        }
         return view;
     }
 
@@ -344,9 +352,9 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
         super.onSaveInstanceState(outState);
         try {
             if (m_History != null)
-                Paper.book().write("History", m_History);
+                Paper.book().write("History_" + getTag(), m_History);
             if (m_Topic != null)
-                Paper.book().write("Topic", m_Topic);
+                Paper.book().write("Topic_" + getTag(), m_Topic);
             //outState.putSerializable("History", m_History);
             //outState.putSerializable("Topic", m_Topic);
             //webView.saveState(outState);
@@ -367,7 +375,7 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
         if (savedInstanceState == null) return;
 
         try {
-            m_Topic = Paper.book().read("Topic", null);
+            m_Topic = Paper.book().read("Topic_" + getTag(), null);
             if (m_Topic != null)
                 mQuickPostFragment.setTopic(m_Topic.getForumId(), m_Topic.getId(), Client.getInstance().getAuthKey());
             m_LastUrl = savedInstanceState.getString("LastUrl");
@@ -382,7 +390,7 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
 
 
             loadPreferences(App.getInstance().getPreferences());
-            m_History = Paper.book().read("History", m_History);
+            m_History = Paper.book().read("History_" + getTag(), m_History);
             assert m_History != null;
             if (m_History.size() > 0) {
                 SessionHistory sessionHistory = m_History.get(m_History.size() - 1);
@@ -393,7 +401,7 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
                     m_Topic.setLastUrl(m_LastUrl);
                     mQuickPostFragment.setTopic(m_Topic.getForumId(), m_Topic.getId(), Client.getInstance().getAuthKey());
                 }
-                if (sessionHistory.getBody() == null) {
+                if (sessionHistory.getBody() == null || m_Topic == null) {
                     showTheme(sessionHistory.getUrl());
                 } else {
                     String body = sessionHistory.getBody().replace(savedInstanceState.getString("LastStyle"),
@@ -401,17 +409,29 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
                     showBody(body);
                     sessionHistory.setBody(body);
                 }
+            } else {
+                showTheme(TextUtils.isEmpty(m_LastUrl)
+                        ? IntentActivity.normalizeThemeUrl(getArguments().getString(TOPIC_URL_KEY)) : m_LastUrl);
             }
 
 
         } catch (Throwable ex) {
             AppLog.e(getMainActivity(), ex);
+            m_History = new ArrayList<>();
+            showTheme(TextUtils.isEmpty(m_LastUrl)
+                    ? IntentActivity.normalizeThemeUrl(getArguments().getString(TOPIC_URL_KEY)) : m_LastUrl);
         }
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (asyncTask != null) asyncTask.cancelLoad();
+        super.onDestroyView();
     }
 
     @Override
@@ -766,6 +786,13 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
     }
 
     public void clear(Boolean clearChache) {
+        if (asyncTask != null) asyncTask.cancelLoad();
+        try {
+            Paper.book().delete("History_" + getTag());
+            Paper.book().delete("Topic_" + getTag());
+        } catch (Exception ex) {
+            Timber.e(ex);
+        }
         webView.setWebViewClient(null);
         webView.loadData("<html><head></head><body bgcolor=" + AppTheme.getCurrentBackgroundColorHtml() + "></body></html>", "text/html", "UTF-8");
         if (clearChache)
@@ -859,9 +886,13 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
                 setSubtitle(m_Topic.getCurrentPage() + "/" + m_Topic.getPagesCount());
 
             //webView.loadDataWithBaseURL(m_LastUrl, body, "text/html", "UTF-8", null);
+            renderStartedAt = SystemClock.elapsedRealtime();
             webView.loadDataWithBaseURL("https://" + HostHelper.getHost() + "/forum/", body, "text/html", "UTF-8", null);
 
             TopicsHistoryTable.addHistory(m_Topic, m_LastUrl);
+            if (BuildConfig.DEBUG) {
+                Timber.tag("TopicLoad").d("render submit and history=%dms", SystemClock.elapsedRealtime() - renderStartedAt);
+            }
             if (buttonsPanel.getTranslationY() != 0)
                 ViewPropertyAnimator.animate(buttonsPanel)
                         .setInterpolator(new AccelerateDecelerateInterpolator())
@@ -936,11 +967,10 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
 
                 closeSearch();
 
-                asyncTask = new GetThemeTask(this);
                 if (data.getExtras() != null && data.getExtras().containsKey(EditPostFragment.TOPIC_BODY_KEY)) {
-                    asyncTask.execute(url.replace("|", ""), data.getStringExtra(EditPostFragment.TOPIC_BODY_KEY));
+                    startTopicLoad(url.replace("|", ""), data.getStringExtra(EditPostFragment.TOPIC_BODY_KEY));
                 } else
-                    asyncTask.execute(url.replace("|", ""));
+                    startTopicLoad(url.replace("|", ""));
             }
         }
     }
@@ -1044,11 +1074,18 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
             }
             webView.setWebViewClient(getWebViewClient());
 
-            asyncTask = new GetThemeTask(this);
-            asyncTask.execute(url.replace("|", ""));
+            startTopicLoad(url.replace("|", ""));
         } catch (Throwable ex) {
             AppLog.e(getMainActivity(), ex);
         }
+    }
+
+    private void startTopicLoad(String... args) {
+        if (asyncTask != null) asyncTask.cancelLoad();
+        if (m_Topic == null) m_LastUrl = args[0];
+        view.findViewById(R.id.topic_load_error).setVisibility(View.GONE);
+        asyncTask = new GetThemeTask(this);
+        asyncTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, args);
     }
 
     public void setHistoryBody(int index, String body) {
@@ -1330,6 +1367,15 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
         }
 
         @Override
+        @androidx.annotation.RequiresApi(23)
+        public void onPageCommitVisible(WebView view, String url) {
+            super.onPageCommitVisible(view, url);
+            if (BuildConfig.DEBUG && renderStartedAt > 0) {
+                Timber.tag("TopicLoad").d("first visible=%dms", SystemClock.elapsedRealtime() - renderStartedAt);
+            }
+        }
+
+        @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
 
@@ -1417,120 +1463,144 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
     }
 
     private static class GetThemeTask extends AsyncTask<String, String, Boolean> {
-        private int scrollY = 0;
+        private int scrollY;
         private String m_ThemeBody;
+        private String requestUrl;
+        private String loadedUrl;
+        private ExtTopic topic;
+        private boolean spoilFirstPost;
         private Throwable ex;
+        private volatile Call activeCall;
+        private final long queuedAt = SystemClock.elapsedRealtime();
         private final WeakReference<ThemeFragment> themeFragmentRef;
 
         GetThemeTask(ThemeFragment themeFragment) {
-            this.themeFragmentRef = new WeakReference<>(themeFragment);
+            themeFragmentRef = new WeakReference<>(themeFragment);
         }
 
-        private CharSequence prepareTopicUrl(CharSequence url) {
-            final Uri uri = Uri.parse(url.toString());
-            return uri.getHost() == null ? uri.toString() : uri.getQuery();
+        void cancelLoad() {
+            cancel(true);
+            Call call = activeCall;
+            if (call != null) call.cancel();
+        }
+
+        private AppResponse loadPage(String url) throws IOException {
+            Http http = Http.Companion.getInstance();
+            Call call = http.newGetCall(url, 20_000L);
+            activeCall = call;
+            if (isCancelled()) call.cancel();
+            try {
+                return http.performGet(url, call);
+            } finally {
+                activeCall = null;
+            }
+        }
+
+        private String prepareTopicUrl(String url) {
+            Uri uri = Uri.parse(url);
+            if (uri.getHost() == null) return url;
+            String query = uri.getEncodedQuery();
+            String fragment = uri.getEncodedFragment();
+            return (query == null ? "" : query) + (fragment == null ? "" : "#" + fragment);
         }
 
         @Override
         protected Boolean doInBackground(String... forums) {
-            String pageBody = null;
+            long started = SystemClock.elapsedRealtime();
             try {
                 if (isCancelled()) return false;
-
-                Client client = Client.getInstance();
-                ThemeFragment themeFragment = themeFragmentRef.get();
-                if (themeFragment != null && themeFragment.isAdded()) {
-                    themeFragment.m_LastUrl = forums[0];
-                    themeFragment.m_LastUrl = "https://" + HostHelper.getHost() + "/forum/index.php?" + prepareTopicUrl(themeFragment.m_LastUrl);
-
-                    if (forums.length == 1) {
-                        AppResponse response = Http.Companion.getInstance().performGet(themeFragment.m_LastUrl);
-                        if (response.getCode() == 404) {
-                            String topicId = Uri.parse(themeFragment.m_LastUrl).getQueryParameter("showtopic");
-                            themeFragment.m_LastUrl = "https://" + HostHelper.getHost() + "/forum/index.php?showtopic=" + topicId;
-                            response = Http.Companion.getInstance().performGet(themeFragment.m_LastUrl);
+                requestUrl = "https://" + HostHelper.getHost() + "/forum/index.php?" + prepareTopicUrl(forums[0]);
+                loadedUrl = requestUrl;
+                String pageBody;
+                if (forums.length == 1) {
+                    AppResponse response = loadPage(requestUrl);
+                    if (response.getCode() == 404 && !isCancelled()) {
+                        String topicId = Uri.parse(requestUrl).getQueryParameter("showtopic");
+                        if (!TextUtils.isEmpty(topicId)) {
+                            String fallback = "https://" + HostHelper.getHost() + "/forum/index.php?showtopic=" + topicId;
+                            if (!fallback.equals(requestUrl)) response = loadPage(fallback);
                         }
-                        themeFragment.lastResponse = response;
-                        //pageBody = ResourcesUtilKt.loadAssetsText(themeFragment.getContext(), "1.htm", "windows-1251");
-                        pageBody = themeFragment.lastResponse.getResponseBody();
-                        Client.getInstance().check(pageBody);
-                    } else
-                        pageBody = forums[1];
-                    if (themeFragment.lastResponse != null) {
-                        themeFragment.m_LastUrl = themeFragment.lastResponse.redirectUrlElseRequestUrl();
                     }
-                    themeFragment.m_SpoilFirstPost = Preferences.Topic.getSpoilFirstPost();
-                    TopicBodyBuilder topicBodyBuilder = client.parseTopic(pageBody, App.getInstance(), themeFragment.m_LastUrl,
-                            themeFragment.m_SpoilFirstPost);
-                    themeFragment.m_Topic = topicBodyBuilder.getTopic();
-                    themeFragment.m_Topic.setLastUrl(themeFragment.m_LastUrl);
-                    m_ThemeBody = topicBodyBuilder.getBody();
-                    topicBodyBuilder.clear();
+                    pageBody = response.getResponseBody();
+                    loadedUrl = response.redirectUrlElseRequestUrl();
+                    if (isCancelled()) return false;
+                    Client.getInstance().check(pageBody);
+                } else {
+                    pageBody = forums[1];
                 }
-                return true;
-            } catch (Throwable e) {
-                m_ThemeBody = pageBody;
-                // Log.e(ThemeActivity.getMainActivity(), e);
-                ex = e;
+                long received = SystemClock.elapsedRealtime();
+                if (isCancelled()) return false;
+
+                spoilFirstPost = Preferences.Topic.getSpoilFirstPost();
+                TopicBodyBuilder builder = Client.getInstance().parseTopic(pageBody, App.getInstance(),
+                        loadedUrl, spoilFirstPost);
+                topic = builder.getTopic();
+                topic.setLastUrl(loadedUrl);
+                m_ThemeBody = AdvWebView.replaceEmbeddedContent(builder.getBody(),
+                        "https://" + HostHelper.getHost() + "/forum/",
+                        App.getInstance().getString(R.string.open_in_browser));
+                builder.clear();
+                if (BuildConfig.DEBUG) {
+                    Timber.tag("TopicLoad").d("queue=%dms request=%dms parse=%dms",
+                            started - queuedAt, received - started, SystemClock.elapsedRealtime() - received);
+                }
+                return !isCancelled();
+            } catch (Throwable error) {
+                ex = error;
                 return false;
             }
         }
 
-
+        @Override
         protected void onPreExecute() {
-            try {
-                ThemeFragment themeFragment = themeFragmentRef.get();
-                if (themeFragment != null && themeFragment.isAdded()) {
-                    themeFragment.setLoading(true);
-                    scrollY = themeFragment.m_ScrollY;
-                    themeFragment.hideMessagePanel();
-                }
-            } catch (Exception ex) {
-                AppLog.e(null, ex);
+            ThemeFragment fragment = themeFragmentRef.get();
+            if (fragment != null && fragment.isAdded()) {
+                fragment.setLoading(true);
+                scrollY = fragment.m_ScrollY;
+                fragment.hideMessagePanel();
             }
         }
 
-        protected void onPostExecute(final Boolean success) {
-            ThemeFragment themeFragment = themeFragmentRef.get();
-            if (ex != null) {
-                AppLog.e(themeFragment.getContext(), ex);
+        @Override
+        protected void onPostExecute(Boolean success) {
+            ThemeFragment fragment = themeFragmentRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null
+                    || fragment.asyncTask != this || isCancelled()) return;
+            fragment.setLoading(false);
+            if (!success || topic == null) {
+                if (ex == null) ex = new IOException(fragment.getString(R.string.error_parsing_page));
+                if (fragment.m_Topic == null) {
+                    if (requestUrl != null) fragment.m_LastUrl = requestUrl;
+                    String message = AppLog.getLocalizedMessage(ex, ex.getLocalizedMessage());
+                    TextView errorText = fragment.view.findViewById(R.id.topic_load_error_text);
+                    errorText.setText(TextUtils.isEmpty(message) ? fragment.getString(R.string.error) : message);
+                    fragment.view.findViewById(R.id.topic_load_error).setVisibility(View.VISIBLE);
+                }
+                AppLog.e(fragment.getMainActivity(), ex, () -> fragment.showTheme(requestUrl));
+                return;
             }
-            if (themeFragment != null && themeFragment.isAdded()) {
-                themeFragment.setLoading(false);
-                TabItem item = TabsManager.getInstance().getTabByTag(themeFragment.getTag());
-                if (item != null) {
-                    TabItem tabItem = TabsManager.getInstance().getTabByTag(item.getParentTag());
-                    if (tabItem != null && !tabItem.getTag().contains("tag")) {
-                        Fragment fragment = themeFragment.getMainActivity().getSupportFragmentManager().findFragmentByTag(item.getParentTag());
-                        if (fragment instanceof TopicsListFragment && themeFragment.getTopic() != null && themeFragment.getTopic().getId() != null)
-                            ((TopicsListFragment) fragment).topicAfterClick(themeFragment.getTopic().getId());
+
+            fragment.m_LastUrl = loadedUrl;
+            fragment.m_Topic = topic;
+            fragment.m_SpoilFirstPost = spoilFirstPost;
+            fragment.m_ScrollY = scrollY;
+            fragment.mQuickPostFragment.setTopic(topic.getForumId(), topic.getId(), Client.getInstance().getAuthKey());
+            TabItem item = TabsManager.getInstance().getTabByTag(fragment.getTag());
+            if (item != null) {
+                TabItem parent = TabsManager.getInstance().getTabByTag(item.getParentTag());
+                if (parent != null && !parent.getTag().contains("tag")) {
+                    Fragment parentFragment = fragment.getMainActivity().getSupportFragmentManager()
+                            .findFragmentByTag(item.getParentTag());
+                    if (parentFragment instanceof TopicsListFragment && topic.getId() != null) {
+                        ((TopicsListFragment) parentFragment).topicAfterClick(topic.getId());
                     }
                 }
-
-                themeFragment.m_ScrollY = scrollY;
-                if (themeFragment.m_Topic != null)
-                    themeFragment.mQuickPostFragment.setTopic(themeFragment.m_Topic.getForumId(), themeFragment.m_Topic.getId(), Client.getInstance().getAuthKey());
-                if (isCancelled()) return;
-
-                if (success && themeFragment.m_Topic != null) {
-                    themeFragment.addToHistory(m_ThemeBody);
-                    try {
-                        themeFragment.showBody(m_ThemeBody);
-                    } catch (Exception e) {
-                        AppLog.e(e);
-                    }
-                } else {
-                    if (themeFragment.m_Topic == null) {
-                        return;
-                    }
-                    if (ex.getClass() != NotReportException.class) {
-                        themeFragment.setTitle(ex.getMessage());
-                        themeFragment.webView.loadDataWithBaseURL(themeFragment.m_LastUrl, m_ThemeBody, "text/html", "UTF-8", null);
-                        //webView.loadDataWithBaseURL("https://"+ HostHelper.getHost() +"/forum/", m_ThemeBody, "text/html", "UTF-8", null);
-                        themeFragment.addToHistory(m_ThemeBody);
-                    }
-                    AppLog.e(themeFragment.getMainActivity(), ex, () -> themeFragment.showTheme(themeFragment.getLastUrl()));
-                }
+            }
+            fragment.addToHistory(m_ThemeBody);
+            try {
+                fragment.showBody(m_ThemeBody);
+            } catch (Exception error) {
+                AppLog.e(error);
             }
         }
     }

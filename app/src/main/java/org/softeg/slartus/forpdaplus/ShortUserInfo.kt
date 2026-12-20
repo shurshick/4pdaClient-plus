@@ -76,6 +76,7 @@ class ShortUserInfo internal constructor(activity: MainActivity, private val vie
         imgAvatarSquare = findViewById(R.id.imgAvatarSquare) as ImageView
         val infoRefresh = findViewById(R.id.infoRefresh) as ImageView
         val openLink = findViewById(R.id.openLink) as ImageView
+        val guestAvatar = findViewById(R.id.guestAvatar)
         userBackground = findViewById(R.id.userBackground) as ImageView
 
         isSquare = prefs.getBoolean("isSquareAvarars", false)
@@ -132,6 +133,7 @@ class ShortUserInfo internal constructor(activity: MainActivity, private val vie
             )
         }
         loginButton.setOnClickListener { LoginDialog.showDialog(getContext()) }
+        guestAvatar.setOnClickListener { LoginDialog.showDialog(getContext()) }
 
         if (!Http.isOnline(App.getContext())) {
             loginButton.setText(R.string.check_connection)
@@ -150,6 +152,7 @@ class ShortUserInfo internal constructor(activity: MainActivity, private val vie
                     avatarsGroup.visibility = if (userInfo.logined) View.VISIBLE else View.GONE
                     profileGroup.visibility = if (userInfo.logined) View.VISIBLE else View.GONE
                     loginButton.visibility = if (userInfo.logined) View.GONE else View.VISIBLE
+                    guestAvatar.visibility = loginButton.visibility
                     if (userInfo.logined && !TextUtils.isEmpty(userInfo.id)) {
                         if (loadedUserId != userInfo.id) {
                             loadedUserId = userInfo.id

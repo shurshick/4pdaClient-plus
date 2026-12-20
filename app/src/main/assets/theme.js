@@ -23,7 +23,7 @@ function blocksOpenClose() {
 
         function clickOnElement(event) {
             var t = event.target;
-            while (!t.classList.contains('post_body') || !t.classList.contains('msg-content') || t != document.body) {
+            while (t && t.classList && t !== document.body) {
                 if (t.classList.contains('spoil')) {
                     event.stopPropagation();
                     toggler("close", "open", t);
@@ -118,18 +118,29 @@ function removeImgesSrc() {
 }
 
 function addImgesSrc(target) {
-    while (target != this) {
-        if (target.classList.contains('spoil')) {
-            var images = target.querySelectorAll('img');
-            for (var i = 0; i < images.length; i++) {
-                var img = images[i];
-                if (img.hasAttribute('src') || !img.dataset.imageSrc) continue;
-                img.src = img.dataset.imageSrc;
-                img.removeAttribute('data-image-src');
+    if (!target || document.body.classList.contains('noimages')) return;
+    var images = target.querySelectorAll('img[data-image-src], img[data-image-srcset]');
+    for (var i = 0; i < images.length; i++) {
+        var img = images[i];
+        var parent = img.parentElement;
+        var hidden = false;
+        while (parent && parent !== document.body) {
+            if ((parent.classList.contains('spoil') && parent.classList.contains('close')) ||
+                (parent.classList.contains('hidemain') && parent.style.display === 'none')) {
+                hidden = true;
+                break;
             }
-            return;
+            parent = parent.parentElement;
         }
-        target = target.parentNode;
+        if (hidden) continue;
+        if (img.dataset.imageSrc) {
+            img.src = img.dataset.imageSrc;
+            img.removeAttribute('data-image-src');
+        }
+        if (img.dataset.imageSrcset) {
+            img.srcset = img.dataset.imageSrcset;
+            img.removeAttribute('data-image-srcset');
+        }
     }
 }
 
@@ -188,6 +199,7 @@ function scrollToAnchor() {
                         p.children[0].classList.remove('close');
                         p.children[0].classList.add('open');
                         p.children[1].removeAttribute('style');
+                        addImgesSrc(p.children[1]);
                     }
                     p = p.parentNode;
                 }
@@ -444,12 +456,26 @@ function deleteMessages(formId) {
 
 function toggleSpoilerVisibility(e) {
     var t = e.parentNode.parentNode.getElementsByTagName("div")[1];
-    "none" == t.style.display ? (t.style.display = "", e.parentNode.setAttribute("class", "hidetop open")) : (t.style.display = "none", e.parentNode.setAttribute("class", "hidetop close"))
+    if (t.style.display === 'none') {
+        t.style.display = '';
+        e.parentNode.setAttribute('class', 'hidetop open');
+        addImgesSrc(t);
+    } else {
+        t.style.display = 'none';
+        e.parentNode.setAttribute('class', 'hidetop close');
+    }
 };
 
 function openHat(e) {
     var t = e.parentNode.getElementsByTagName("div")[1];
-    "none" == t.style.display ? (t.style.display = "", e.setAttribute("class", "hidetop open")) : (t.style.display = "none", e.setAttribute("class", "hidetop close"))
+    if (t.style.display === 'none') {
+        t.style.display = '';
+        e.setAttribute('class', 'hidetop open');
+        addImgesSrc(t);
+    } else {
+        t.style.display = 'none';
+        e.setAttribute('class', 'hidetop close');
+    }
 };
 
 function changeStyle(cssFile) {

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="navigation_qms">QMS</string>
+    <string name="navigation_more">More</string>
     <string name="prefs_appearance">Appearance</string>
     <string name="prefs_common">Common</string>
     <string name="prefs_choose_style_summary">Choose the theme</string>

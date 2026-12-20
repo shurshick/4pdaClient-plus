@@ -12,6 +12,7 @@ import java.io.Serializable;
  * Created by slinkin on 20.02.14.
  */
 public class NewsPagerBrickInfo extends BrickInfo implements Serializable{
+    public static final String NAME = "News_Pages";
     @Override
     public String getTitle() {
         return App.getContext().getString(R.string.news);
@@ -24,7 +25,7 @@ public class NewsPagerBrickInfo extends BrickInfo implements Serializable{
 
     @Override
     public String getName() {
-        return "News_Pages";
+        return NAME;
     }
 
     @Override

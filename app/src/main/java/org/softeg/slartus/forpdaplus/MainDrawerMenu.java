@@ -5,8 +5,10 @@ package org.softeg.slartus.forpdaplus;/*
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.os.Handler;
 import com.google.android.material.navigation.NavigationView;
+import com.google.android.material.color.MaterialColors;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.Guideline;
 import androidx.core.view.GravityCompat;
@@ -72,10 +74,15 @@ public class MainDrawerMenu implements NavigationView.OnNavigationItemSelectedLi
 
 
         mDrawer = (NavigationView) findViewById(R.id.left_drawer);
+        int[][] itemStates = {{android.R.attr.state_checked}, {}};
+        int selectedColor = MaterialColors.getColor(mDrawer, com.google.android.material.R.attr.colorOnSecondaryContainer);
+        mDrawer.setItemIconTintList(new ColorStateList(itemStates, new int[]{selectedColor,
+                MaterialColors.getColor(mDrawer, com.google.android.material.R.attr.colorOnSurfaceVariant)}));
+        mDrawer.setItemTextColor(new ColorStateList(itemStates, new int[]{selectedColor,
+                MaterialColors.getColor(mDrawer, com.google.android.material.R.attr.colorOnSurface)}));
         View header = mDrawer.getHeaderView(0);
         Guideline topGuide = header.findViewById(R.id.top_guidline);
         Guideline bottomGuide = header.findViewById(R.id.bottom_guidline);
-        int headerHeight = header.getLayoutParams().height;
         int topGuideStart = ((ConstraintLayout.LayoutParams) topGuide.getLayoutParams()).guideBegin;
         int bottomGuideStart = ((ConstraintLayout.LayoutParams) bottomGuide.getLayoutParams()).guideBegin;
         int normalStatusBarHeight = Math.round(24 * displayMetrics.density);
@@ -85,10 +92,6 @@ public class MainDrawerMenu implements NavigationView.OnNavigationItemSelectedLi
             int extraTop = Math.max(0, safeTop - normalStatusBarHeight);
             topGuide.setGuidelineBegin(topGuideStart + extraTop);
             bottomGuide.setGuidelineBegin(bottomGuideStart + extraTop);
-            if (view.getLayoutParams().height != headerHeight + extraTop) {
-                view.getLayoutParams().height = headerHeight + extraTop;
-                view.requestLayout();
-            }
             return insets;
         });
         mDrawer.setNavigationItemSelectedListener(this);
@@ -152,7 +155,7 @@ public class MainDrawerMenu implements NavigationView.OnNavigationItemSelectedLi
         }
     }
 
-    private void selectItem(BrickInfo brickIinfo) {
+    void selectItem(BrickInfo brickIinfo) {
         mSelectItemListener.selectItem(brickIinfo);
 
         Preferences.Lists.setLastSelectedList(brickIinfo.getName());

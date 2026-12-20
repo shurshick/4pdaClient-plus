@@ -98,25 +98,26 @@ public class AdvWebView extends WebView {
     private static final Pattern EMBED = Pattern.compile("<(?:iframe|frame|object|embed)\\b", Pattern.CASE_INSENSITIVE);
     private static final String PAGE_POLICY = "<meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'unsafe-inline' file:; frame-src 'none'; object-src 'none'; base-uri 'none'\">";
 
+    public static String replaceEmbeddedContent(String data, String baseUrl, String linkLabel) {
+        if (data == null || !EMBED.matcher(data).find()) return data;
+        // A native bridge is exposed to every frame. Keep media accessible via links.
+        Document document = Jsoup.parse(data, baseUrl == null ? "" : baseUrl);
+        for (Element element : document.select("iframe, frame, object, embed")) {
+            String target = element.absUrl(element.hasAttr("src") ? "src" : "data");
+            Uri uri = Uri.parse(target);
+            if (("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) && uri.getHost() != null) {
+                element.replaceWith(new Element("a").attr("href", target).text(linkLabel));
+            } else {
+                element.remove();
+            }
+        }
+        return document.outerHtml();
+    }
+
     @Override
     public void loadDataWithBaseURL(String baseUrl, String data, String mimeType, String encoding, String historyUrl) {
         if (data != null && (mimeType == null || mimeType.equalsIgnoreCase("text/html"))) {
-            if (EMBED.matcher(data).find()) {
-                // A native bridge is exposed to every frame. Keep media accessible via links.
-                Document document = Jsoup.parse(data, baseUrl == null ? "" : baseUrl);
-                for (Element element : document.select("iframe, frame, object, embed")) {
-                    String target = element.absUrl(element.hasAttr("src") ? "src" : "data");
-                    Uri uri = Uri.parse(target);
-                    if (("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) && uri.getHost() != null) {
-                        Element link = new Element("a").attr("href", target)
-                                .text(getContext().getString(R.string.open_in_browser));
-                        element.replaceWith(link);
-                    } else {
-                        element.remove();
-                    }
-                }
-                data = document.outerHtml();
-            }
+            data = replaceEmbeddedContent(data, baseUrl, getContext().getString(R.string.open_in_browser));
             Matcher head = HEAD.matcher(data);
             if (head.find()) {
                 data = data.substring(0, head.end()) + PAGE_POLICY + data.substring(head.end());

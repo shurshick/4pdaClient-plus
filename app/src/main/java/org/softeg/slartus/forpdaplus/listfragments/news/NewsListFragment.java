@@ -156,7 +156,7 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
     }
 
     private void selectItem(int position) {
-        position = Math.min(position, listAdapter.getItems().size() - 1);// на всякий случай, если изменится в будущем кол-во разделов
+        position = Math.max(0, Math.min(position, listAdapter.getItems().size() - 1));
         String tag = listAdapter.getItems().get(position).Tag;
         Preferences.News.setLastSelectedSection(position);
         if(!tag.equals(mTag)) {
@@ -177,11 +177,18 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
-        if(!hidden&getSupportActionBar()!=null){
-            getSupportActionBar().setNavigationMode(ActionBar.NAVIGATION_MODE_LIST);
-            getSupportActionBar().setDisplayShowTitleEnabled(false);
-            getSupportActionBar().setListNavigationCallbacks(listAdapter, this);
-            getSupportActionBar().setSelectedNavigationItem(Preferences.News.getLastSelectedSection());
+        if (!hidden) configureCategoryNavigation();
+    }
+
+    private void configureCategoryNavigation() {
+        ActionBar actionBar = getSupportActionBar();
+        if (actionBar != null && listAdapter != null && !isHidden()
+                && actionBar.getNavigationMode() != ActionBar.NAVIGATION_MODE_LIST) {
+            actionBar.setNavigationMode(ActionBar.NAVIGATION_MODE_LIST);
+            actionBar.setDisplayShowTitleEnabled(false);
+            actionBar.setListNavigationCallbacks(listAdapter, this);
+            actionBar.setSelectedNavigationItem(Math.max(0, Math.min(
+                    Preferences.News.getLastSelectedSection(), listAdapter.getCount() - 1)));
         }
     }
 
@@ -207,6 +214,7 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
     public void onResume() {
         super.onResume();
         removeArrow();
+        configureCategoryNavigation();
     }
     @Override
     public void onCreate(Bundle savedInstanceState) {

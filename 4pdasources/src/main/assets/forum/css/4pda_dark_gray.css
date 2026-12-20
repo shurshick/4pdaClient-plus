@@ -3302,3 +3302,72 @@ body.ongpuimg img {
   -webkit-transform: translateZ(0);
   transform: translateZ(0);
 }
+/* ForPDA surface, typography and compact spacing */
+html body {
+  background-color: #151820;
+  color: #E1E6EF;
+}
+html body a {
+  color: #CBD5E1;
+}
+.post_container, .mainBox, .container {
+  background-color: #20242E;
+  border: 1px solid #323844;
+  border-radius: 12px;
+  margin: 8px;
+  box-shadow: none;
+  -webkit-box-shadow: none;
+}
+.post_container .post_header {
+  padding: 12px;
+}
+.post_body {
+  line-height: 1.45;
+}
+.post_container .post_footer .button {
+  border-radius: 8px;
+}
+.container .product-detail .description .info-holder,
+.container .product-detail .description .info-holder .name a {
+  color: #AEB9CB;
+}
+#news .article {
+  line-height: 1.5;
+}
+#news .article-header h1 {
+  line-height: 1.25;
+  margin: 0 0 0.65em;
+  font-weight: 600;
+}
+#news .article-header time,
+#news .article-header .date {
+  font-size: 0.875em;
+}
+#news .article img:not(.avatar) {
+  border-radius: 8px;
+}
+
+.panel {
+  background-color: #20242E;
+  box-shadow: none;
+}
+.panel .navi .button:not(.disable),
+.panel .who > a,
+.post_container .hat .hidetop b:before,
+.post_container .post_header .inf.reputation,
+.post_container .post_footer .button:not(.bad),
+.post-block.spoil > .block-title {
+  color: #CBD5E1;
+}
+.panel .navi .button:not(.disable):before,
+.panel .navi .button:not(.disable):after,
+.post-block.spoil > .block-title:after {
+  border-color: #CBD5E1;
+}
+.post-block.spoil > .block-title *:not(.anchor) {
+  color: #CBD5E1 !important;
+}
+.post_container .post_header .inf.reputation {
+  background-color: #20242E;
+  box-shadow: none;
+}

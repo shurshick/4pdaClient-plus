@@ -10,6 +10,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,6 +39,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.appbar.AppBarLayout;
+import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.navigation.NavigationView;
 
 import org.softeg.slartus.forpdaapi.search.SearchSettings;
@@ -54,8 +56,11 @@ import org.softeg.slartus.forpdaplus.fragments.search.SearchTopicsFragment;
 import org.softeg.slartus.forpdaplus.listfragments.BricksListDialogFragment;
 import org.softeg.slartus.forpdaplus.listfragments.IBrickFragment;
 import org.softeg.slartus.forpdaplus.listtemplates.BrickInfo;
+import org.softeg.slartus.forpdaplus.listtemplates.FavoritesBrickInfo;
+import org.softeg.slartus.forpdaplus.listtemplates.ForumBrickInfo;
 import org.softeg.slartus.forpdaplus.listtemplates.ListCore;
 import org.softeg.slartus.forpdaplus.listtemplates.NewsPagerBrickInfo;
+import org.softeg.slartus.forpdaplus.listtemplates.QmsContactsBrickInfo;
 import org.softeg.slartus.forpdaplus.mainnotifiers.ForPdaVersionNotifier;
 import org.softeg.slartus.forpdaplus.mainnotifiers.NotifiersManager;
 import org.softeg.slartus.forpdaplus.prefs.Preferences;
@@ -100,6 +105,8 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     private static boolean activityPaused = false;
     private View toolbarShadow;
     private AppBarLayout appBarLayout;
+    private NavigationBarView bottomNavigation;
+    private NavigationBarView navigationRail;
     private RelativeLayout statusBar;
     private RelativeLayout fakeStatusBar;
     private int statusBarHeight = -1;
@@ -193,8 +200,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             getWindow().getDecorView()
                     .setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
 
-            if (getPreferences().getBoolean("coloredNavBar", true))
-                getWindow().setNavigationBarColor(App.getInstance().getResources().getColor(AppTheme.getNavBarColor()));
+            AppTheme.applyNavigationBar(getWindow());
 
 
             setContentView(R.layout.main);
@@ -202,8 +208,8 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             appBarLayout = findViewById(R.id.appbarlayout);
             toolbarShadow = findViewById(R.id.toolbar_shadow);
             toolbarShadow.setVisibility(View.GONE);
-            toolbar.setElevation(6);
-            appBarLayout.setElevation(6);
+            toolbar.setElevation(0);
+            appBarLayout.setElevation(0);
 
             setSupportActionBar(toolbar);
             if (App.getInstance().getPreferences().getBoolean("titleMarquee", false)) {
@@ -247,6 +253,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             mTabDraweMenu = new TabDrawerMenu(this, this);
             activeDrawer = new WeakReference<>(mTabDraweMenu);
             mMainDrawerMenu = new MainDrawerMenu(this, this);
+            setupBottomNavigation();
 
             searchSettings = SearchSettingsDialogFragment.createDefaultSearchSettings();
 
@@ -462,9 +469,99 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
 
 
     public void selectItem(final BrickInfo listTemplate) {
+        TabItem existingTab = TabsManager.getInstance().getTabByUrl(listTemplate.getName());
+        if (existingTab != null) {
+            selectTab(existingTab);
+            return;
+        }
         Fragment fragment = listTemplate.createFragment();
         selectFragment(listTemplate.getTitle(), listTemplate.getName(), fragment);
         addTabToList(listTemplate.getTitle(), listTemplate.getName(), listTemplate.getName(), fragment, false);
+    }
+
+    private void setupBottomNavigation() {
+        bottomNavigation = findViewById(R.id.bottom_navigation);
+        navigationRail = findViewById(R.id.navigation_rail);
+        setupNavigationBar(bottomNavigation);
+        setupNavigationBar(navigationRail);
+    }
+
+    private void setupNavigationBar(NavigationBarView navigation) {
+        navigation.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_more) {
+                mMainDrawerMenu.toggleOpenState();
+                return false;
+            }
+            if (id == R.id.nav_qms) {
+                if (!Client.getInstance().getLogined()) {
+                    LoginDialog.showDialog(this);
+                    return false;
+                }
+                selectItem(new QmsContactsBrickInfo());
+            } else if (id == R.id.nav_news) {
+                mMainDrawerMenu.selectItem(new NewsPagerBrickInfo());
+            } else if (id == R.id.nav_forum) {
+                mMainDrawerMenu.selectItem(new ForumBrickInfo());
+            } else if (id == R.id.nav_favorites) {
+                mMainDrawerMenu.selectItem(new FavoritesBrickInfo());
+            }
+            return true;
+        });
+        navigation.setOnItemReselectedListener(item -> {
+            if (item.getItemId() == R.id.nav_more) mMainDrawerMenu.toggleOpenState();
+        });
+    }
+
+    private void updateBottomNavigation(String tag) {
+        if (bottomNavigation == null) return;
+        TabItem tab = TabsManager.getInstance().getTabByTag(tag);
+        String destination = tab == null ? tag : tab.getUrl();
+        int selected = R.id.nav_more;
+        boolean root = true;
+        if (NewsPagerBrickInfo.NAME.equals(destination)) {
+            selected = R.id.nav_news;
+        } else if (ForumBrickInfo.NAME.equals(destination)) {
+            selected = R.id.nav_forum;
+        } else if (FavoritesBrickInfo.NAME.equals(destination)) {
+            selected = R.id.nav_favorites;
+        } else if (QmsContactsBrickInfo.NAME.equals(destination)) {
+            selected = R.id.nav_qms;
+        } else {
+            root = false;
+            for (BrickInfo brick : ListCore.getMainMenuBricks()) {
+                if (brick.getName().equals(destination)) {
+                    root = true;
+                    break;
+                }
+            }
+        }
+        Configuration configuration = getResources().getConfiguration();
+        boolean wide = configuration.screenWidthDp >= 600;
+        boolean rail = wide && configuration.screenHeightDp >= 400;
+        bottomNavigation.setVisibility(root && !wide ? View.VISIBLE : View.GONE);
+        navigationRail.setVisibility(root && rail ? View.VISIBLE : View.GONE);
+        if (root) {
+            bottomNavigation.getMenu().findItem(selected).setChecked(true);
+            navigationRail.getMenu().findItem(selected).setChecked(true);
+        }
+    }
+
+    public void setQmsUnreadCount(int count) {
+        if (bottomNavigation == null) return;
+        if (count > 0) {
+            bottomNavigation.getOrCreateBadge(R.id.nav_qms).setNumber(count);
+            navigationRail.getOrCreateBadge(R.id.nav_qms).setNumber(count);
+        } else {
+            bottomNavigation.removeBadge(R.id.nav_qms);
+            navigationRail.removeBadge(R.id.nav_qms);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        updateBottomNavigation(TabsManager.getInstance().getCurrentFragmentTag());
     }
 
     public void selectTab(TabItem tabItem) {
@@ -558,6 +655,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     }
 
     public void endActionFragment(String title) {
+        updateBottomNavigation(TabsManager.getInstance().getCurrentFragmentTag());
         if (getSupportActionBar() != null) {
             getSupportActionBar().setNavigationMode(ActionBar.NAVIGATION_MODE_STANDARD);// новости выставляют выпадающий список
             getSupportActionBar().setDisplayShowTitleEnabled(true);

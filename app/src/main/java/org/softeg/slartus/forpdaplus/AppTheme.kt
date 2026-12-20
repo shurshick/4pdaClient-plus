@@ -2,6 +2,10 @@ package org.softeg.slartus.forpdaplus
 
 import android.content.SharedPreferences
 import android.graphics.Color
+import android.os.Build
+import android.view.Window
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.runBlocking
 import ru.softeg.slartus.common.api.*
 
@@ -108,16 +112,16 @@ object AppTheme {
             }
             AppStyleType.Black -> {
                 when (mainAccent) {
-                    AppAccentColor.Blue -> R.style.ThemePrefsDarkBlue
-                    AppAccentColor.Gray -> R.style.ThemePrefsDarkGray
-                    AppAccentColor.Pink -> R.style.ThemePrefsDarkPink
+                    AppAccentColor.Blue -> R.style.ThemePrefsBlackBlue
+                    AppAccentColor.Gray -> R.style.ThemePrefsBlackGray
+                    AppAccentColor.Pink -> R.style.ThemePrefsBlackPink
                 }
             }
             AppStyleType.Dark -> {
                 when (mainAccent) {
-                    AppAccentColor.Blue -> R.style.ThemePrefsBlackBlue
-                    AppAccentColor.Gray -> R.style.ThemePrefsBlackGray
-                    AppAccentColor.Pink -> R.style.ThemePrefsBlackPink
+                    AppAccentColor.Blue -> R.style.ThemePrefsDarkBlue
+                    AppAccentColor.Gray -> R.style.ThemePrefsDarkGray
+                    AppAccentColor.Pink -> R.style.ThemePrefsDarkPink
                 }
             }
         }
@@ -153,6 +157,19 @@ object AppTheme {
             AppStyleType.Dark -> R.color.navBar_dark
             AppStyleType.Black -> R.color.navBar_black
         }
+
+    @JvmStatic
+    fun applyNavigationBar(window: Window) {
+        if (!preferences.getBoolean("coloredNavBar", true)) return
+        val light = appStyle.type.light
+        val color = if (light && Build.VERSION.SDK_INT < 26) {
+            R.color.actionbar_background_light
+        } else {
+            navBarColor
+        }
+        window.navigationBarColor = ContextCompat.getColor(window.context, color)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = light
+    }
 
     @JvmStatic
     val drawerMenuText: Int

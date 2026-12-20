@@ -12,6 +12,38 @@ import org.softeg.slartus.forpdaplus.TopicParser
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], manifest = Config.NONE)
 class TopicParserTests {
+    @Test
+    fun hiddenTopicImagesAreDeferredUntilOpened() {
+        val body = Jsoup.parseBodyFragment(
+            """<div class="post_body">
+                <img id="visible" src="https://4pda.to/s/photo.jpg">
+                <div class="post-block spoil close"><img id="hidden" src="/s/hidden.jpg"
+                    srcset="/s/hidden-large.jpg 2x"></div>
+                <img id="local" src="file:///android_asset/forum/style_emoticons/default/smile.gif">
+               </div>"""
+        ).selectFirst(".post_body")!!
+
+        TopicParser.deferPostImages(body, false)
+
+        val visible = body.selectFirst("#visible")!!
+        Assert.assertEquals("lazy", visible.attr("loading"))
+        Assert.assertTrue(visible.hasAttr("src"))
+        val hidden = body.selectFirst("#hidden")!!
+        Assert.assertFalse(hidden.hasAttr("src"))
+        Assert.assertFalse(hidden.hasAttr("srcset"))
+        Assert.assertEquals("/s/hidden.jpg", hidden.attr("data-image-src"))
+        Assert.assertEquals("/s/hidden-large.jpg 2x", hidden.attr("data-image-srcset"))
+        Assert.assertTrue(body.selectFirst("#local")!!.hasAttr("src"))
+    }
+
+    @Test
+    fun collapsedTopicHatDoesNotRequestRemoteImages() {
+        val body = Jsoup.parseBodyFragment("<div><img src=\"//4pda.to/s/hat.jpg\"></div>").body()
+        TopicParser.deferPostImages(body, true)
+        val image = body.selectFirst("img")!!
+        Assert.assertFalse(image.hasAttr("src"))
+        Assert.assertEquals("//4pda.to/s/hat.jpg", image.attr("data-image-src"))
+    }
 
     @Test
     fun parsePostNickTest() {

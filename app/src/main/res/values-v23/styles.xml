@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="MainThemeLightPlatform" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="MainThemeDarkPlatform" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

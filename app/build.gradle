@@ -12,7 +12,7 @@ android {
     namespace "org.softeg.slartus.forpdaplus"
     compileSdkVersion rootProject.compileSdkVersion
 
-    def appVersionCode = 688
+    def appVersionCode = 689
     // именование версий:
     // первое число не трогаем никогда. только если весь клиент переписали, но тогда это другой репозиторий
     // второе число только при серьезных изменениях, затрагивающих интерфейс или архитектуру
@@ -22,7 +22,7 @@ android {
     // после фикса в релизе мержим в мастер.
     // мастер - рабочая ветка для следуюшего релиза
 
-    def appVersionName = "3.6.10"
+    def appVersionName = "3.7.0"
 
     defaultConfig {
         applicationId 'io.github.shurshick.forpda'
@@ -89,7 +89,7 @@ android {
         beta {
             buildConfigField "String", "target", "\"beta\""
             applicationId 'io.github.shurshick.forpda.beta'
-            versionCode 689// у беты свой номер, чтобы не инкрементить релизный
+            versionCode 690// у беты свой номер, чтобы не инкрементить релизный
             versionName "${appVersionName}beta" //beta - С МАЛЕНЬКОЙ БУКВЫ ПЛЗ.))
             signingConfig defaultSigningVariable
             dimension "wtf"
@@ -210,6 +210,4 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.14.1'
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
-    // leak-canary https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/
-    debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.7'
 }

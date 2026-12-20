@@ -1,6 +1,7 @@
 package org.softeg.slartus.forpdaplus.listfragments.news;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -69,13 +70,11 @@ public class NewsListAdapter extends BaseAdapter {
         final ViewHolder holder;
         View rowView = view;
         if (rowView == null || rowView.getId() != mNewsListRowId) {
-            rowView = inflater.inflate(mNewsListRowId, null);
+            rowView = inflater.inflate(mNewsListRowId, parent, false);
             holder = new ViewHolder();
             assert rowView != null;
             rowView.setId(mNewsListRowId);
             holder.image_panel = rowView.findViewById(R.id.image_panel);
-            if (holder.image_panel != null)
-                holder.image_panel.setVisibility(mLoadImages ? View.VISIBLE : View.GONE);
             holder.imageImage = rowView.findViewById(R.id.imageImage);
 
             holder.textSource = rowView.findViewById(R.id.textSource);
@@ -89,40 +88,46 @@ public class NewsListAdapter extends BaseAdapter {
             rowView.setTag(holder);
         } else {
             holder = (ViewHolder) rowView.getTag();
-            if (holder.image_panel != null)
-                holder.image_panel.setVisibility(mLoadImages ? View.VISIBLE : View.GONE);
         }
         final News data = newsList.get(position);
         if (holder.textComments != null)
             holder.textComments.setText(String.valueOf(data.getCommentsCount()));
-        if (holder.textAuthor != null)
+        if (holder.textAuthor != null) {
             holder.textAuthor.setText(data.getAuthor());
+            holder.textAuthor.setVisibility(TextUtils.isEmpty(data.getAuthor()) ? View.GONE : View.VISIBLE);
+        }
         if (holder.textDate != null)
             holder.textDate.setText(data.getNewsDate());
-        if (holder.textDescription != null)
+        if (holder.textDescription != null) {
             holder.textDescription.setText(data.getDescription());
+            holder.textDescription.setVisibility(TextUtils.isEmpty(data.getDescription()) ? View.GONE : View.VISIBLE);
+        }
         if (holder.textTitle != null)
             holder.textTitle.setText(data.getTitle());
 
-        if(data.getImgUrl()==null)
-            holder.imageImage.setVisibility(View.GONE);
-        else
-            holder.imageImage.setVisibility(View.VISIBLE);
-        if (holder.image_panel != null && data.getImgUrl() != null && mLoadImages) {
-            imageLoader.displayImage(data.getImgUrl().toString(), new ImageViewAware(holder.imageImage, false));
+        boolean showImage = mLoadImages && data.getImgUrl() != null
+                && !TextUtils.isEmpty(data.getImgUrl());
+        if (holder.image_panel != null) {
+            holder.image_panel.setVisibility(showImage ? View.VISIBLE : View.GONE);
         }
-        if (data.getTagTitle() != null && holder.textTag != null) {
-            if(data.getTagTitle().equals("")){
-                holder.textTag.setVisibility(View.GONE);
-            }else {
-                holder.textTag.setVisibility(View.VISIBLE);
-                holder.textTag.setText(data.getTagTitle());
+        if (holder.imageImage != null) {
+            if (showImage) {
+                imageLoader.displayImage(data.getImgUrl().toString(), new ImageViewAware(holder.imageImage, false));
+            } else {
+                imageLoader.cancelDisplayTask(holder.imageImage);
+                holder.imageImage.setImageDrawable(null);
             }
-
         }
-        if (data.getSourceTitle() != null && holder.textSource != null) {
-            holder.textSource.setVisibility(View.VISIBLE);
-            holder.textSource.setText(App.getContext().getString(R.string.source).concat(": ").concat(data.getSourceTitle().toString()));
+        if (holder.textTag != null) {
+            holder.textTag.setText(data.getTagTitle());
+            holder.textTag.setVisibility(TextUtils.isEmpty(data.getTagTitle()) ? View.GONE : View.VISIBLE);
+        }
+        if (holder.textSource != null) {
+            boolean showSource = !TextUtils.isEmpty(data.getSourceTitle());
+            holder.textSource.setVisibility(showSource ? View.VISIBLE : View.GONE);
+            if (showSource) {
+                holder.textSource.setText(App.getContext().getString(R.string.source).concat(": ").concat(data.getSourceTitle().toString()));
+            }
         }
 
         return rowView;

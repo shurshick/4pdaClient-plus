@@ -19,7 +19,7 @@ public class FavoritesBrickInfo extends BrickInfo {
 
     @Override
     public int getIcon() {
-        return R.drawable.star;
+        return R.drawable.bookmark;
     }
 
     @Override

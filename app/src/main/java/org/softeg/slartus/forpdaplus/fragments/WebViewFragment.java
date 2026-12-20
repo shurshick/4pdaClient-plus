@@ -3,6 +3,7 @@ package org.softeg.slartus.forpdaplus.fragments;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
@@ -23,6 +24,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.core.graphics.ColorUtils;
 
 import com.afollestad.materialdialogs.DialogAction;
 import com.afollestad.materialdialogs.MaterialDialog;
@@ -157,7 +159,10 @@ public abstract class WebViewFragment extends GeneralFragment implements IWebVie
     }
 
     public void setFabColors(final FloatingActionButton fab) {
-        fab.setBackgroundTintList(ColorStateList.valueOf(AppTheme.getColorAccent(AppAccentColorType.Accent)));
+        int color = AppTheme.getColorAccent(AppAccentColorType.Accent);
+        fab.setBackgroundTintList(ColorStateList.valueOf(color));
+        fab.setImageTintList(ColorStateList.valueOf(ColorUtils.calculateLuminance(color) > 0.179
+                ? Color.BLACK : Color.WHITE));
         fab.setRippleColor(AppTheme.getColorAccent(AppAccentColorType.Pressed));
     }
 

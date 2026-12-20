@@ -1,14 +1,31 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <style name="MainThemeLight.AppBarOverlay" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
-    <style name="MainThemeLightPlatform" parent="Theme.AppCompat.Light.DarkActionBar" />
-    <style name="MainThemeDarkPlatform" parent="Theme.AppCompat" />
+    <style name="MainThemeLightPlatform" parent="Theme.Material3.Light.NoActionBar" />
+    <style name="MainThemeDarkPlatform" parent="Theme.Material3.Dark.NoActionBar" />
     <style name="MainThemeLight" parent="MainThemeLightPlatform">
         <item name="actionModeBackground">@color/actionbar_background_light</item>
         <item name="android:actionModeBackground">@color/actionbar_background_light</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="colorPrimary">@color/actionbar_background_light</item>
+        <item name="colorPrimary">@color/accentBlue</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSurface">@color/news_background_light</item>
+        <item name="colorSurfaceContainer">@color/news_background_light</item>
+        <item name="colorSurfaceContainerLow">@color/app_background_light</item>
+        <item name="colorSurfaceContainerHigh">@color/theme_light_background_light</item>
+        <item name="colorSurfaceContainerHighest">@color/theme_light_background_light</item>
+        <item name="colorSurfaceContainerLowest">@color/news_background_light</item>
+        <item name="colorSurfaceVariant">@color/theme_light_background_light</item>
+        <item name="colorOnSurface">@color/list_text_special_color_light</item>
+        <item name="colorOnSurfaceVariant">@color/list_text_second_color_light</item>
+        <item name="colorSecondaryContainer">@color/selection_light</item>
+        <item name="colorOnSecondaryContainer">#203B75</item>
+        <item name="colorOutline">#8391A5</item>
+        <item name="colorOutlineVariant">@color/divider_light</item>
+        <item name="colorOnPrimaryContainer">#203B75</item>
+        <item name="android:colorBackground">@color/app_background_light</item>
+        <item name="android:fontFamily">sans</item>
         <item name="colorAccent">@color/accent</item>
         <item name="actionBarPopupTheme">@style/ThemeOverlay.AppCompat.Light</item>
         <item name="panelMenuListTheme">@style/bottom_menu_light</item>
@@ -45,9 +62,26 @@
         <item name="android:actionModeBackground">@color/actionbar_background_dark</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="colorPrimary">@color/actionbar_background_dark</item>
-        <item name="colorAccent">@color/accent</item>
-        <item name="actionBarPopupTheme">@style/ThemeOverlay.AppCompat</item>
+        <item name="colorPrimary">@color/accentBlueDark</item>
+        <item name="colorOnPrimary">#172A4D</item>
+        <item name="colorSurface">@color/news_background_dark</item>
+        <item name="colorSurfaceContainer">@color/news_background_dark</item>
+        <item name="colorSurfaceContainerLow">@color/app_background_dark</item>
+        <item name="colorSurfaceContainerHigh">@color/theme_light_background_dark</item>
+        <item name="colorSurfaceContainerHighest">@color/theme_light_background_dark</item>
+        <item name="colorSurfaceContainerLowest">@color/news_background_dark</item>
+        <item name="colorSurfaceVariant">@color/theme_light_background_dark</item>
+        <item name="colorOnSurface">@color/list_text_special_color_dark</item>
+        <item name="colorOnSurfaceVariant">@color/list_text_second_color_dark</item>
+        <item name="colorSecondaryContainer">@color/selection_dark</item>
+        <item name="colorOnSecondaryContainer">#E2EAFF</item>
+        <item name="colorOutline">#8794A9</item>
+        <item name="colorOutlineVariant">@color/divider_dark</item>
+        <item name="colorOnPrimaryContainer">#E2EAFF</item>
+        <item name="android:colorBackground">@color/app_background_dark</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="colorAccent">@color/accentBlueDark</item>
+        <item name="actionBarPopupTheme">@style/ThemeOverlay.Material3.Dark</item>
         <item name="panelMenuListTheme">@style/bottom_menu_dark</item>
         <item name="android:windowBackground">@color/app_background_dark</item>
         <item name="windowActionModeOverlay">true</item>
@@ -67,7 +101,7 @@
         <item name="news_text_second_color">@style/news_text_second_color_dark</item>
         <item name="edit_text">@style/edit_text_dark</item>
         <item name="md_background_color">@color/dialog_background_dark</item>
-        <item name="md_dark_theme">false</item>
+        <item name="md_dark_theme">true</item>
         <item name="md_title_color">@color/list_text_special_color_dark</item>
         <item name="md_item_color">@color/list_text_special_color_dark</item>
         <item name="md_content_color">@color/list_text_second_color_dark</item>
@@ -80,7 +114,11 @@
     <style name="MainThemeBlack" parent="MainThemeDark">
         <item name="actionModeBackground">@color/actionbar_background_black</item>
         <item name="android:actionModeBackground">@color/actionbar_background_black</item>
-        <item name="colorPrimary">@color/actionbar_background_black</item>
+        <item name="colorSurface">@color/news_background_black</item>
+        <item name="colorSurfaceContainer">@color/news_background_black</item>
+        <item name="colorSurfaceContainerLow">@color/app_background_black</item>
+        <item name="android:colorBackground">@color/app_background_black</item>
+        <item name="actbar">@color/actionbar_background_black</item>
         <item name="android:windowBackground">@color/app_background_black</item>
         <item name="news">@style/news_black</item>
         <item name="drawer_menu">@style/drawer_menu_black</item>

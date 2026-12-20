@@ -126,6 +126,7 @@ class UserInfoMenuFragment : Fragment() {
     private fun refreshUserMenu() {
         userInfo.let { userInfo ->
             val logged = userInfo?.logined == true
+            (activity as? MainActivity)?.setQmsUnreadCount(if (logged) userInfo?.qmsCount ?: 0 else 0)
             guestMenuItem?.isVisible = !logged
             userMenuItem?.isVisible = logged
             if (userInfo?.logined == true) {

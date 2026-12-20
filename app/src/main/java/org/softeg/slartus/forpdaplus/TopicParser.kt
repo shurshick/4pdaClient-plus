@@ -14,6 +14,7 @@ import org.softeg.slartus.forpdacommon.PatternExtensions
 import org.softeg.slartus.forpdacommon.fromHtml
 import org.softeg.slartus.forpdaplus.classes.Post
 import org.softeg.slartus.forpdaplus.classes.TopicBodyBuilder
+import org.softeg.slartus.forpdaplus.classes.WebViewExternals
 import org.softeg.slartus.forpdaplus.classes.common.Functions
 import org.softeg.slartus.forpdaplus.fragments.topic.ForPdaWebInterface
 import org.softeg.slartus.forpdaplus.repositories.UserInfoRepositoryImpl.Companion.instance
@@ -79,8 +80,8 @@ object TopicParser {
         }
 
         val topic = Client.createTopic(id, mainMatcher.group(1))
-        topicBody = topicBody.replace("^[\\s\\S]*?<div data-post", "<div data-post")
-            .replace("<div class=\"topic_foot_nav\">[\\s\\S]*", "<div class=\"topic_foot_nav\">")
+        topicBody = topicBody.substring(mainMatcher.end() - "<div data-post".length)
+            .substringBefore("<div class=\"topic_foot_nav\">")
         val topicBodyBuilder = TopicBodyBuilder(
             logined, topic, urlParams, Functions.isWebviewAllowJavascriptInterface()
         )
@@ -180,6 +181,7 @@ object TopicParser {
         spoilFirstPost: Boolean
     ) {
         val doc = Jsoup.parse(topicBody)
+        val loadImages = WebViewExternals.isLoadImages("theme")
         topicBodyBuilder.openPostsList()
         var post: Post
         var spoil = spoilFirstPost
@@ -205,6 +207,7 @@ object TopicParser {
             }
             // тело поста-обязательно
             val postBodyEl = postEl.selectFirst("div.post_body") ?: continue
+            if (loadImages) deferPostImages(postBodyEl, spoil)
             val postBody =
                 "<div class=\"" + postBodyEl.classNames().joinToString(" ") + "\">" +
                         postBodyEl.html() + "</div>"
@@ -248,6 +251,25 @@ object TopicParser {
             }
             topicBodyBuilder.addPost(post, spoil)
             spoil = false
+        }
+    }
+
+    internal fun deferPostImages(body: Element, collapsedHat: Boolean) {
+        for (image in body.select("img[src]")) {
+            val source = image.attr("src")
+            if (!(source.startsWith("http://") || source.startsWith("https://") || source.startsWith("//")
+                        || source.startsWith("/")) || source.contains("style_images/")
+                || source.contains("style_emoticons/")) continue
+
+            image.attr("loading", "lazy")
+            if (collapsedHat || image.closest(".post-block.spoil.close") != null) {
+                image.attr("data-image-src", source)
+                image.removeAttr("src")
+                if (image.hasAttr("srcset")) {
+                    image.attr("data-image-srcset", image.attr("srcset"))
+                    image.removeAttr("srcset")
+                }
+            }
         }
     }
 

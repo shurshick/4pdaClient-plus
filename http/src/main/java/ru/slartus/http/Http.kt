@@ -84,7 +84,14 @@ class Http private constructor(context: Context, appName: String, appVersion: St
         desktopVersion: Boolean,
         timeoutMillis: Long = 0,
         desktopAgent: Boolean = desktopVersion
-    ): Response {
+    ): Response = newRequestCall(url, desktopVersion, timeoutMillis, desktopAgent).execute()
+
+    private fun newRequestCall(
+        url: String,
+        desktopVersion: Boolean,
+        timeoutMillis: Long,
+        desktopAgent: Boolean
+    ): Call {
         val request = Request.Builder()
             .headers(buildRequestHeaders(if (desktopAgent) FULL_USER_AGENT else userAgent))
             .tag(Boolean::class.javaObjectType, desktopVersion)
@@ -92,8 +99,11 @@ class Http private constructor(context: Context, appName: String, appVersion: St
             .build()
         val call = client.newCall(request)
         if (timeoutMillis > 0) call.timeout().timeout(timeoutMillis, TimeUnit.MILLISECONDS)
-        return call.execute()
+        return call
     }
+
+    fun newGetCall(url: String, timeoutMillis: Long): Call =
+        newRequestCall(url, false, timeoutMillis, false)
 
     fun cookieHeaderForUrl(url: String): String {
         val uri = URI.create(url)
@@ -103,7 +113,10 @@ class Http private constructor(context: Context, appName: String, appVersion: St
 
     @JvmOverloads
     fun performGet(url: String, timeoutMillis: Long = 20_000): AppResponse =
-        callRequest(url, timeoutMillis).use { response ->
+        performGet(url, newGetCall(url, timeoutMillis))
+
+    fun performGet(url: String, call: Call): AppResponse =
+        call.execute().use { response ->
             AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
         }
 

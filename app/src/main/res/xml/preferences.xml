@@ -3,7 +3,7 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:project="http://schemas.android.com/apk/res-auto">
 
-    <PreferenceScreen
+    <PreferenceScreen android:icon="@drawable/settings_appearance"
         android:key="common"
         android:title="@string/prefs_appearance">
         <PreferenceCategory android:title="@string/prefs_common">
@@ -88,7 +88,7 @@
 
     </PreferenceScreen>
 
-    <PreferenceScreen android:title="Просмотр темы">
+    <PreferenceScreen android:icon="@drawable/forum" android:title="Просмотр темы">
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="theme.SpoilFirstPost"
@@ -155,7 +155,7 @@
         <!--android:title="Fullscreen" />-->
     </PreferenceScreen>
 
-    <PreferenceScreen android:title="Новости">
+    <PreferenceScreen android:icon="@drawable/newspaper" android:title="Новости">
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="news.ConfirmSend"
@@ -188,7 +188,7 @@
             android:title="Не загружать комментарии" />
     </PreferenceScreen>
 
-    <PreferenceScreen android:title="Списки">
+    <PreferenceScreen android:icon="@drawable/settings_lists" android:title="Списки">
         <PreferenceCategory android:title="Общее">
             <CheckBoxPreference
                 android:defaultValue="false"
@@ -244,7 +244,7 @@
         </PreferenceCategory>
     </PreferenceScreen>
 
-    <PreferenceScreen android:title="Системное">
+    <PreferenceScreen android:icon="@drawable/settings_grey" android:title="Системное">
         <Preference
             android:key="path.system_path"
             android:title="Путь к папке с данными" />
@@ -375,7 +375,7 @@
             android:title="Отображать кнопку 'Закрыть программу'" />
     </PreferenceScreen>
 
-    <PreferenceScreen
+    <PreferenceScreen android:icon="@drawable/settings_notifications"
         android:key="notifiers.service"
         android:title="Уведомления">
 
@@ -450,7 +450,7 @@
         </PreferenceScreen>
     </PreferenceScreen>
 
-    <PreferenceScreen
+    <PreferenceScreen android:icon="@drawable/note_text"
         android:key="notes"
         android:title="Заметки">
 
@@ -484,7 +484,7 @@
                 android:title="Восстановить" />
         </PreferenceCategory>
     </PreferenceScreen>
-    <PreferenceScreen android:title="О программе" android:key="about">
+    <PreferenceScreen android:icon="@drawable/ic_info__forum_rules24dp" android:title="О программе" android:key="about">
         <Preference
             android:key="About.AppVersion"
             android:title="О программе" />
@@ -504,7 +504,7 @@
 
     </PreferenceScreen>
 
-    <PreferenceScreen android:title="Поддержать автора оригинала">
+    <PreferenceScreen android:icon="@drawable/settings_support" android:title="Поддержать автора оригинала">
         <Preference
             android:key="Qiwi"
             android:summary="Перейти на форму выставления счета"

@@ -19,7 +19,8 @@
 
     <TextView
         android:id="@android:id/empty"
-        style="@android:style/TextAppearance.Large"
+        style="?list_text_second_color"
+        android:textSize="16sp"
         android:layout_width="fill_parent"
         android:layout_height="fill_parent"
         android:gravity="center" />

@@ -15,6 +15,8 @@
             <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:layout_toEndOf="@id/navigation_rail"
+                android:layout_above="@id/bottom_navigation"
                 android:fitsSystemWindows="true">
 
                 <com.google.android.material.appbar.AppBarLayout
@@ -26,8 +28,8 @@
                     <androidx.appcompat.widget.Toolbar
                         android:id="@+id/toolbar"
                         android:layout_width="match_parent"
-                        android:layout_height="?attr/actionBarSize"
-                        android:background="?attr/colorPrimary"
+                        android:layout_height="56dp"
+                        android:background="?attr/actbar"
                         app:contentInsetStartWithNavigation="0dp"
                         app:contentInsetEndWithActions="0dp"
                         app:popupTheme="?attr/actionBarPopupTheme"
@@ -53,6 +55,36 @@
                 </FrameLayout>
             </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
+            <com.google.android.material.bottomnavigation.BottomNavigationView
+                android:id="@+id/bottom_navigation"
+                style="@style/Widget.Material3.BottomNavigationView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:background="?attr/colorSurface"
+                android:minHeight="64dp"
+                app:itemIconSize="24dp"
+                app:itemPaddingTop="4dp"
+                app:itemPaddingBottom="4dp"
+                app:itemHorizontalTranslationEnabled="false"
+                app:labelMaxLines="2"
+                app:labelFontScalingEnabled="true"
+                app:labelVisibilityMode="labeled"
+                app:menu="@menu/bottom_navigation" />
+
+            <com.google.android.material.navigationrail.NavigationRailView
+                android:id="@+id/navigation_rail"
+                style="@style/Widget.Material3.NavigationRailView"
+                android:layout_width="96dp"
+                android:layout_height="match_parent"
+                android:layout_alignParentStart="true"
+                android:fitsSystemWindows="true"
+                android:visibility="gone"
+                app:labelFontScalingEnabled="true"
+                app:labelMaxLines="2"
+                app:labelVisibilityMode="labeled"
+                app:menu="@menu/bottom_navigation" />
+
             <RelativeLayout
                 android:id="@+id/status_bar"
                 android:layout_width="match_parent"
@@ -66,6 +98,8 @@
             android:layout_gravity="start"
             app:headerLayout="@layout/nav_header_main"
             app:itemBackground="@drawable/nav_bg"
+            app:itemHorizontalPadding="16dp"
+            app:itemIconPadding="16dp"
             app:itemMaxLines="5"
             style="?drawer_menu" />
 

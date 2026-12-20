@@ -18,7 +18,7 @@ public class QmsContactsBrickInfo extends BrickInfo {
 
     @Override
     public int getIcon() {
-        return R.drawable.close_white;
+        return R.drawable.message_text;
     }
 
     @Override

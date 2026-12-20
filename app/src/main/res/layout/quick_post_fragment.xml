@@ -18,16 +18,18 @@
             android:layout_height="wrap_content"
             android:id="@+id/post_text"
             android:minHeight="48dp"
-            android:background="@android:color/transparent"
+            android:background="@drawable/composer_input"
             android:hint="@string/message_hint"
             android:inputType="textCapSentences|textMultiLine"
             android:minLines="1"
-            android:paddingStart="8dp"
+            android:paddingStart="12dp"
             android:paddingTop="8dp"
             android:paddingEnd="16dp"
             android:paddingBottom="8dp"
             android:layout_marginStart="48dp"
             android:layout_marginEnd="56dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp"
             android:maxLines="5"
             android:importantForAutofill="no" />
 
@@ -36,6 +38,7 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             app:srcCompat="@drawable/send"
+            app:tint="?attr/colorPrimary"
             android:id="@+id/send_button"
             android:layout_gravity="end|bottom"
             android:contentDescription="@string/send"/>
@@ -45,6 +48,7 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             app:srcCompat="@drawable/plus"
+            app:tint="?attr/colorOnSurfaceVariant"
             android:id="@+id/advanced_button"
             android:contentDescription="@string/additional_input_options"
             android:layout_gravity="start|bottom" />

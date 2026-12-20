@@ -16,7 +16,7 @@ public class NotesBrickInfo extends BrickInfo {
 
     @Override
     public int getIcon() {
-        return R.drawable.bookmark;
+        return R.drawable.note_text;
     }
 
     @Override
