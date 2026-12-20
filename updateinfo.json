@@ -1,4 +1,12 @@
 {
   "notices": [],
-  "versions": []
+  "versions": [
+    {
+      "name": "release",
+      "ver": "3.6.9",
+      "versionCode": 687,
+      "apk": "https://github.com/shurshick/4pdaClient-plus/releases/download/v3.6.9/ForPDA_3.6.9-release.apk",
+      "info": "Ускорена загрузка новостей, изображений и форума. Улучшена совместимость с современными Android, исправлены ошибки сетевой сессии, капчи, интерфейса и фоновых задач."
+    }
+  ]
 }
