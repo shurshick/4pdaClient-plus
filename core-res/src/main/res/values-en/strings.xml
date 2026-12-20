@@ -253,6 +253,7 @@
     <string name="download_method">Download method</string>
     <string name="download_method_notify"><![CDATA[You can change the way it will download in the program settings: View topic >> Files >> Download a file using the…]]></string>
     <string name="request_link">Request link</string>
+    <string name="download_link_error">Could not get the download link (%1$s). Check your access to the file and sign in if required.</string>
     <string name="edit_post_combined">Edit post</string>
     <string name="answer">Answer</string>
     <string name="no_attachment_on_page">No attachment on page</string>

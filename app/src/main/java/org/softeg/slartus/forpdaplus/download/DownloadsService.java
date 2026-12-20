@@ -21,7 +21,6 @@ import com.afollestad.materialdialogs.MaterialDialog;
 
 import org.softeg.slartus.forpdacommon.NotReportException;
 import org.softeg.slartus.forpdacommon.UrlExtensions;
-import org.softeg.slartus.forpdaplus.Client;
 import org.softeg.slartus.forpdaplus.R;
 import org.softeg.slartus.forpdaplus.classes.ActionSelectDialogFragment;
 import org.softeg.slartus.forpdaplus.common.AppLog;
@@ -30,6 +29,7 @@ import org.softeg.slartus.forpdaplus.common.IntentChooser;
 import java.lang.ref.WeakReference;
 
 import ru.slartus.http.Http;
+import ru.slartus.http.HttpException;
 
 public class DownloadsService {
 
@@ -60,21 +60,26 @@ public class DownloadsService {
                                     AppLog.e(context1, e);
                                 }
                             })
-                                    .execute(url);
+                                    .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
                         } else {
                             if (android.os.Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(context1, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
                                 Toast.makeText(context1, R.string.no_permission, Toast.LENGTH_SHORT).show();
                             else
                                 new GetTempUrlTask(context1, uri -> {
                                     try {
-                                        systemDownload(context1, UrlExtensions.getFileNameFromUrl(url), uri.toString());
+                                        Uri source = Uri.parse(url);
+                                        Uri file = "attach".equals(source.getQueryParameter("act")) ? uri : source;
+                                        String path = file.getEncodedPath();
+                                        String fileName = path == null ? "" : UrlExtensions.getFileNameFromUrl(path);
+                                        if (fileName.isEmpty()) fileName = android.webkit.URLUtil.guessFileName(uri.toString(), null, null);
+                                        systemDownload(context1, fileName, uri.toString());
                                         if (finish)
                                             ((Activity) context1).finish();
                                     } catch (Throwable e) {
                                         AppLog.e(context1, e);
                                     }
                                 })
-                                        .execute(url);
+                                        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
                         }
                     } catch (Throwable ex) {
                         AppLog.e(context1, ex);
@@ -85,7 +90,8 @@ public class DownloadsService {
 
 
     private static void systemDownload(Context context, String fileName, String url) {
-        String cookiesString = Http.Companion.getInstance().cookieHeaderForUrl(url);
+        Http http = Http.Companion.getInstance();
+        String cookiesString = http.cookieHeaderForUrl(url);
 
         DownloadManager dm = (DownloadManager) context.getSystemService(IntentService.DOWNLOAD_SERVICE);
         assert dm != null;
@@ -94,6 +100,7 @@ public class DownloadsService {
                 new DownloadManager.Request(Uri.parse(url))
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                         .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+        request.addRequestHeader("User-Agent", http.getUserAgent());
         if (!cookiesString.isEmpty()) request.addRequestHeader("Cookie", cookiesString);
         request.allowScanningByMediaScanner();
 
@@ -107,6 +114,7 @@ public class DownloadsService {
 
         private final WeakReference<Context> m_Context;
         private final onOpenUrlInterface openUrlAction;
+        private String requestUrl;
 
         public interface onOpenUrlInterface {
             void open(Uri uri);
@@ -120,13 +128,14 @@ public class DownloadsService {
                     .progress(true, 0)
                     .content(R.string.request_link)
                     .build();
+            dialog.setOnCancelListener(ignored -> cancel(true));
         }
 
         @Override
         protected Uri doInBackground(String... params) {
             try {
-                String url = params[0];
-                String fileUrl = Http.Companion.getInstance().performGetRedirectUrlElseRequestUrl(url);
+                requestUrl = params[0];
+                String fileUrl = Http.Companion.getInstance().resolveDownloadUrl(requestUrl);
                 return Uri.parse(fileUrl);
             } catch (Throwable e) {
                 ex = e;
@@ -155,16 +164,31 @@ public class DownloadsService {
 
             }
 
+            Context context = m_Context.get();
+            if (context == null || (context instanceof Activity && ((Activity) context).isFinishing())) return;
             if (uri != null) {
                 openUrlAction.open(uri);
 
             } else {
-                if (ex != null)
-                    AppLog.e(m_Context.get(), ex);
+                if (ex instanceof HttpException) {
+                    new MaterialDialog.Builder(context)
+                            .title(R.string.error)
+                            .content(R.string.download_link_error, ex.getMessage())
+                            .positiveText(R.string.ok)
+                            .negativeText(R.string.repeat)
+                            .onNegative((dialog, which) -> retry(context))
+                            .show();
+                } else if (ex != null)
+                    AppLog.e(context, ex, () -> retry(context));
                 else
-                    Toast.makeText(m_Context.get(), R.string.unknown_error,
+                    Toast.makeText(context, R.string.unknown_error,
                             Toast.LENGTH_SHORT).show();
             }
+        }
+
+        private void retry(Context context) {
+            new GetTempUrlTask(context, openUrlAction)
+                    .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, requestUrl);
         }
     }
 

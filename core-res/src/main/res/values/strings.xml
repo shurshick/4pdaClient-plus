@@ -262,6 +262,7 @@
     <string name="download_method">Способ скачивания</string>
     <string name="download_method_notify"><![CDATA[Вы можете изменить способ скачивания в настройках программы: Просмотр темы>>Скачивание файлов>>Скачивать файл при помощи…]]></string>
     <string name="request_link">Запрос ссылки</string>
+    <string name="download_link_error">Не удалось получить ссылку на файл (%1$s). Проверьте доступ к файлу и вход на сайт.</string>
     <string name="edit_post_combined">Ред. сообщения</string>
     <string name="answer">Ответ</string>
     <string name="no_attachment_on_page">Страница не имеет вложений</string>

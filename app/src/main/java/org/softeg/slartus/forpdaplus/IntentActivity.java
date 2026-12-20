@@ -669,8 +669,6 @@ public class IntentActivity extends MainActivity implements BricksListDialogFrag
 
         } else {
             DownloadsService.download(activity, url, finish);
-            if (finish)
-                activity.finish();
         }
 
     }

@@ -145,7 +145,7 @@ class TopicAttachmentsFragment :
     private fun showAttachmentActionDialog(attachmentModel: TopicAttachmentModel) {
         val actions = listOf(
             getString(R.string.do_download) to {
-                appActions.get().startDownload(attachmentModel.url)
+                appActions.get().startDownload(requireActivity(), attachmentModel.url)
             },
             getString(R.string.jump_to_page) to {
                 appActions.get().openTopic(attachmentModel.postUrl)

@@ -120,10 +120,8 @@ class Http private constructor(context: Context, appName: String, appVersion: St
             AppResponse(url, response.request.url.toString(), response.body?.string().orEmpty(), response.code)
         }
 
-    fun performGetRedirectUrlElseRequestUrl(url: String): String =
-        callRequest(url, 20_000).use { response ->
-            response.request.url.toString().ifEmpty { url }
-        }
+    fun resolveDownloadUrl(url: String): String =
+        resolveDownloadUrl(client, newGetCall(url, 20_000).request())
 
     fun performGetFull(url: String): AppResponse =
         callRequest(url, true, 20_000).use { response ->
@@ -393,6 +391,31 @@ internal fun normalizeRequestUrl(url: String): String {
             else parsed.newBuilder().scheme("https").host(HostHelper.host).port(443).build().toString()
         else -> absoluteUrl
     }
+}
+
+internal fun resolveDownloadUrl(client: OkHttpClient, request: Request): String {
+    val resolver = client.newBuilder().followRedirects(false).followSslRedirects(false).build()
+    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+    var current = request
+    repeat(6) {
+        val remaining = deadline - System.nanoTime()
+        if (remaining <= 0) throw java.net.SocketTimeoutException()
+        val call = resolver.newCall(current)
+        call.timeout().timeout(remaining, TimeUnit.NANOSECONDS)
+        call.execute().use { response ->
+            if (response.isSuccessful) return response.request.url.toString()
+            if (!response.isRedirect) throw HttpException("HTTP ${response.code}")
+            val target = response.header("Location")?.let { response.request.url.resolve(it) }
+                ?: throw HttpException("HTTP ${response.code}: invalid redirect")
+            val source = response.request.url
+            if (source.isHttps && !target.isHttps) throw HttpException("Insecure download redirect")
+            // The signed file URL belongs to the downloader. Do not open the CDN connection twice.
+            if (target.host != source.host || target.port != source.port || target.scheme != source.scheme)
+                return target.toString()
+            current = current.newBuilder().url(target).build()
+        }
+    }
+    throw HttpException("Too many download redirects")
 }
 
 

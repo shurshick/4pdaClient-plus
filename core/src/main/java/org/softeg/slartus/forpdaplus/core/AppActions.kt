@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 
 interface AppActions {
-    fun startDownload(url: String)
+    fun startDownload(context: Context, url: String)
     fun showForumTopicsList(forumId: String?, forumTitle: String?)
     fun showQmsContactThreads(contactId: String, contactNick: String?)
     fun showQmsThread(

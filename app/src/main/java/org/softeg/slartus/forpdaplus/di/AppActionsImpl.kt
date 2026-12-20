@@ -1,7 +1,6 @@
 package org.softeg.slartus.forpdaplus.di
 
 import android.content.Context
-import dagger.hilt.android.qualifiers.ApplicationContext
 import org.softeg.slartus.forpdaplus.IntentActivity
 import org.softeg.slartus.forpdaplus.classes.common.ExtUrl
 import org.softeg.slartus.forpdaplus.core.AppActions
@@ -13,9 +12,7 @@ import org.softeg.slartus.forpdaplus.fragments.qms.QmsNewThreadFragment
 import org.softeg.slartus.forpdaplus.listfragments.ForumTopicsListFragment
 import javax.inject.Inject
 
-class AppActionsImpl @Inject constructor(
-    @ApplicationContext private val context: Context
-) : AppActions {
+class AppActionsImpl @Inject constructor() : AppActions {
     override fun showUrlActions(context: Context, titleRes: Int, url: String) {
         ExtUrl.showSelectActionDialog(
             context,
@@ -31,7 +28,7 @@ class AppActionsImpl @Inject constructor(
         IntentActivity.showTopic(topicUrl)
     }
 
-    override fun startDownload(url: String) {
+    override fun startDownload(context: Context, url: String) {
         DownloadsService.download(context, url, false)
     }
 
