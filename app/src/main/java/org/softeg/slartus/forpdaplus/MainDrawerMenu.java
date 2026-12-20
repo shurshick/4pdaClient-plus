@@ -7,7 +7,11 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import com.google.android.material.navigation.NavigationView;
+import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.constraintlayout.widget.Guideline;
 import androidx.core.view.GravityCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import android.util.DisplayMetrics;
@@ -68,6 +72,25 @@ public class MainDrawerMenu implements NavigationView.OnNavigationItemSelectedLi
 
 
         mDrawer = (NavigationView) findViewById(R.id.left_drawer);
+        View header = mDrawer.getHeaderView(0);
+        Guideline topGuide = header.findViewById(R.id.top_guidline);
+        Guideline bottomGuide = header.findViewById(R.id.bottom_guidline);
+        int headerHeight = header.getLayoutParams().height;
+        int topGuideStart = ((ConstraintLayout.LayoutParams) topGuide.getLayoutParams()).guideBegin;
+        int bottomGuideStart = ((ConstraintLayout.LayoutParams) bottomGuide.getLayoutParams()).guideBegin;
+        int normalStatusBarHeight = Math.round(24 * displayMetrics.density);
+        ViewCompat.setOnApplyWindowInsetsListener(header, (view, insets) -> {
+            int safeTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()
+                    | WindowInsetsCompat.Type.displayCutout()).top;
+            int extraTop = Math.max(0, safeTop - normalStatusBarHeight);
+            topGuide.setGuidelineBegin(topGuideStart + extraTop);
+            bottomGuide.setGuidelineBegin(bottomGuideStart + extraTop);
+            if (view.getLayoutParams().height != headerHeight + extraTop) {
+                view.getLayoutParams().height = headerHeight + extraTop;
+                view.requestLayout();
+            }
+            return insets;
+        });
         mDrawer.setNavigationItemSelectedListener(this);
         DrawerLayout.LayoutParams params = (DrawerLayout.LayoutParams) mDrawer.getLayoutParams();
         params.width = (int) dpWidth;

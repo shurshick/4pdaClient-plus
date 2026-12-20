@@ -12,7 +12,7 @@ android {
     namespace "org.softeg.slartus.forpdaplus"
     compileSdkVersion rootProject.compileSdkVersion
 
-    def appVersionCode = 687
+    def appVersionCode = 688
     // именование версий:
     // первое число не трогаем никогда. только если весь клиент переписали, но тогда это другой репозиторий
     // второе число только при серьезных изменениях, затрагивающих интерфейс или архитектуру
@@ -22,7 +22,7 @@ android {
     // после фикса в релизе мержим в мастер.
     // мастер - рабочая ветка для следуюшего релиза
 
-    def appVersionName = "3.6.9"
+    def appVersionName = "3.6.10"
 
     defaultConfig {
         applicationId 'io.github.shurshick.forpda'
@@ -89,7 +89,7 @@ android {
         beta {
             buildConfigField "String", "target", "\"beta\""
             applicationId 'io.github.shurshick.forpda.beta'
-            versionCode 688// у беты свой номер, чтобы не инкрементить релизный
+            versionCode 689// у беты свой номер, чтобы не инкрементить релизный
             versionName "${appVersionName}beta" //beta - С МАЛЕНЬКОЙ БУКВЫ ПЛЗ.))
             signingConfig defaultSigningVariable
             dimension "wtf"
