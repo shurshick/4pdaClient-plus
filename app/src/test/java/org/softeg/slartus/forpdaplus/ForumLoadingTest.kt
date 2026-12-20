@@ -24,7 +24,7 @@ import ru.softeg.slartus.forum.api.ForumService
 @Config(sdk = [28], manifest = Config.NONE)
 class ForumLoadingTest {
     @Test
-    fun cacheIsVisibleImmediatelyAndInitialLoadIsNotDuplicated() = runBlocking {
+    fun cachedForumDoesNotRequestRemoteDataUntilExplicitRefresh() = runBlocking {
         val cached = ForumItem("1", "Cached", "", false, true, null, null)
         val refreshed = cached.copy(title = "Updated")
         val dao = object : ForumDao() {
@@ -52,7 +52,10 @@ class ForumLoadingTest {
         }
         val repository = ForumRepositoryImpl(service, LocalForumDataSource(dao),
             AssetsForumDataSource(RuntimeEnvironment.getApplication()))
-        val firstLoad = async { repository.load() }
+        withTimeout(5_000) { repository.load() }
+        assertEquals(listOf(cached), repository.forum.first())
+        assertEquals(0, calls)
+        val firstLoad = async { repository.load(force = true) }
         withTimeout(5_000) { started.await() }
         assertEquals(listOf(cached), repository.forum.first())
         val concurrentLoad = async { repository.load() }

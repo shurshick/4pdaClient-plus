@@ -253,7 +253,15 @@
     <string name="download_method">Download method</string>
     <string name="download_method_notify"><![CDATA[You can change the way it will download in the program settings: View topic >> Files >> Download a file using the…]]></string>
     <string name="request_link">Request link</string>
+    <string name="topic_unread">Unread topic</string>
+    <string name="topic_read">Read topic</string>
+    <string name="list_refresh_failed">Could not refresh the list. Showing saved data.</string>
     <string name="download_link_error">Could not get the download link (%1$s). Check your access to the file and sign in if required.</string>
+    <string name="download_saved">File saved to Downloads</string>
+    <string name="notes_backup_saved">Notes backup saved.</string>
+    <string name="notes_restore_confirm">Notes to restore: %1$d. Existing notes will be replaced by the contents of the backup.</string>
+    <string name="notes_restore_done">Notes restored: %1$d.</string>
+    <string name="download_transfer_error">Could not download the file from %1$s. %2$s</string>
     <string name="edit_post_combined">Edit post</string>
     <string name="answer">Answer</string>
     <string name="no_attachment_on_page">No attachment on page</string>

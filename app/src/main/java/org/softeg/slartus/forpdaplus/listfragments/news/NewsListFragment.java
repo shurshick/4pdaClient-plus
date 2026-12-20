@@ -51,10 +51,6 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
     public static final String TAG_EXTRA_KEY = "TAG_EXTRA_KEY";
     public static final String NEWS_LIST_URL_KEY = "NEWS_LIST_URL_KEY";
 
-    protected ArrayList<News> mData = new ArrayList<>();
-    protected ArrayList<News> mLoadResultList;
-    protected ArrayList<News> mCacheList = new ArrayList<>();
-
 
     public static class NewsCategoryItem {
         String Path;
@@ -198,6 +194,11 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
     }
 
     @Override
+    protected String getCacheKey() {
+        return "news_" + android.net.Uri.encode(mTag);
+    }
+
+    @Override
     public void onDestroy() {
         super.onDestroy();
     }
@@ -224,7 +225,8 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
         if (getArguments() != null) {
             if (getArguments().containsKey(TAG_EXTRA_KEY)) {
                 mTag = getArguments().getString(TAG_EXTRA_KEY);
-                mTag = listAdapter.getItems().get(Preferences.News.getLastSelectedSection()).Tag;
+                int index = Math.max(0, Math.min(Preferences.News.getLastSelectedSection(), listAdapter.getCount() - 1));
+                mTag = listAdapter.getItems().get(index).Tag;
             }
             if (getArguments().containsKey(NEWS_LIST_URL_KEY)) {
                 useCache = false;// не используем кеш для открытого по ссылке списка
@@ -251,19 +253,8 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
         super.loadCache();
     }
 
-    @Override
-    protected void deliveryCache() {
-        mData.clear();
-        if (mCacheList != null) {
-            mData.addAll(mCacheList);
-            mCacheList.clear();
-        }
-        setCount();
-        getAdapter().notifyDataSetChanged();
-    }
-
     protected BaseAdapter createAdapter() {
-        return new NewsListAdapter(getContext(), mData, ImageLoader.getInstance());
+        return new NewsListAdapter(getContext(), getMData(), ImageLoader.getInstance());
     }
 
     protected ListInfo mListInfo = new ListInfo();
@@ -275,7 +266,7 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
     @Override
     public boolean inBackground(boolean isRefresh) {
         mListInfo = new ListInfo();
-        mListInfo.setFrom(isRefresh ? 0 : mData.size());
+        mListInfo.setFrom(isRefresh ? 0 : getMData().size());
         mLoadResultList = org.softeg.slartus.forpdaapi.NewsApi.getNews(Client.getInstance(), mUrl + mTag, mListInfo, App.getInstance().getPreferences());
         return true;
     }
@@ -283,22 +274,19 @@ public class NewsListFragment extends BaseTaskListFragment implements ActionBar.
     @Override
     protected void deliveryResult(boolean isRefresh) {
         if (isRefresh) {
-            mData.clear();
+            getMData().clear();
         }
-        mData.addAll(mLoadResultList);
-        /*for (News item : mLoadResultList) {
-            mData.add(item);
-        }*/
+        getMData().addAll(mLoadResultList);
 
         mLoadResultList.clear();
     }
 
     @Override
     public void setCount() {
-        int count = Math.max(mListInfo.getOutCount(), mData.size());
-        getMListViewLoadMoreFooter().setCount(mData.size(), count);
+        int count = Math.max(mListInfo.getOutCount(), getMData().size());
+        getMListViewLoadMoreFooter().setCount(getMData().size(), count);
         getMListViewLoadMoreFooter().setState(
-                mData.size() == count ? ListViewLoadMoreFooter.STATE_FULL_DOWNLOADED :
+                getMData().size() == count ? ListViewLoadMoreFooter.STATE_FULL_DOWNLOADED :
                         ListViewLoadMoreFooter.STATE_LOAD_MORE
         );
     }

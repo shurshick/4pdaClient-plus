@@ -19,7 +19,7 @@ class ForumServiceImpl @Inject constructor(private val httpClient: AppHttpClient
 
     override suspend fun getGithubForum(): List<ForumItem> = withContext(Dispatchers.IO) {
         val response = httpClient
-            .performGet("https://raw.githubusercontent.com/slartus/4pdaClient-plus/master/forum_struct.json", 6_000)
+            .performGet("https://raw.githubusercontent.com/shurshick/4pdaClient-plus/modernization/forum_struct.json", 6_000)
 
         val itemsListType = object : TypeToken<List<ForumItemResponse>>() {}.type
         val responseItems: List<ForumItemResponse> = Gson().fromJson(response, itemsListType)

@@ -3,10 +3,10 @@ package ru.softeg.slartus.common.api
 import java.io.File
 
 interface AppTheme {
-    suspend fun getStyle(): AppStyle
-    suspend fun putStyle(appStyle: AppStyle)
-    suspend fun getAccentColor(): AppAccentColor
-    suspend fun putAccentColor(color: AppAccentColor)
+    fun getStyle(): AppStyle
+    fun putStyle(appStyle: AppStyle)
+    fun getAccentColor(): AppAccentColor
+    fun putAccentColor(color: AppAccentColor)
 }
 
 sealed class AppStyle(val type: AppStyleType) {

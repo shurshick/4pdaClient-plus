@@ -1,6 +1,9 @@
 package org.softeg.slartus.forpdaplus.listfragments.adapters;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.content.res.ColorStateList;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,8 +13,13 @@ import android.widget.Filterable;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.ViewCompat;
+import com.google.android.material.color.MaterialColors;
+
 import org.softeg.slartus.forpdaapi.FavTopic;
 import org.softeg.slartus.forpdaapi.IListItem;
+import org.softeg.slartus.forpdaapi.Topic;
 import org.softeg.slartus.forpdaplus.App;
 import org.softeg.slartus.forpdaplus.R;
 
@@ -120,6 +128,8 @@ public class ListAdapter extends BaseAdapter implements Filterable {
             holder.TopLeft = view.findViewById(R.id.txtTopLeft);
             holder.TopRight = view.findViewById(R.id.txtTopRight);
             holder.Main = view.findViewById(R.id.txtMain);
+            holder.defaultTextColor = holder.Main.getTextColors();
+            holder.defaultTypeface = holder.Main.getTypeface();
             holder.SubMain = view.findViewById(R.id.txtSubMain);
             holder.progress = view.findViewById(R.id.progressBar);
             holder.isPinned = view.findViewById(R.id.pinned);
@@ -133,6 +143,22 @@ public class ListAdapter extends BaseAdapter implements Filterable {
         holder.TopRight.setText(topic.getTopRight());
         holder.Main.setText(topic.getMain());
 
+        if (topic instanceof Topic) {
+            boolean unread = topic.getState() == IListItem.STATE_GREEN;
+            int accent = MaterialColors.getColor(view, androidx.appcompat.R.attr.colorPrimary);
+            int readColor = MaterialColors.getColor(view, com.google.android.material.R.attr.colorOnSurfaceVariant);
+            holder.Main.setTextColor(unread ? accent : readColor);
+            holder.Main.setTypeface(holder.defaultTypeface, unread ? Typeface.BOLD : Typeface.NORMAL);
+            view.setBackgroundColor(unread ? ColorUtils.setAlphaComponent(accent, 28) : Color.TRANSPARENT);
+            ViewCompat.setStateDescription(holder.Main, view.getContext().getString(unread
+                    ? R.string.topic_unread : R.string.topic_read));
+        } else {
+            holder.Main.setTextColor(holder.defaultTextColor);
+            holder.Main.setTypeface(holder.defaultTypeface);
+            view.setBackgroundColor(Color.TRANSPARENT);
+            ViewCompat.setStateDescription(holder.Main, null);
+        }
+
         if (showSubMain && TextUtils.isEmpty(topic.getSubMain())) {
             holder.SubMain.setVisibility(View.GONE);
         } else {
@@ -140,17 +166,17 @@ public class ListAdapter extends BaseAdapter implements Filterable {
             holder.SubMain.setText(topic.getSubMain());
         }
         setVisibility(holder.progress, topic.isInProgress() ? View.VISIBLE : View.INVISIBLE);
-        try {
-            setVisibility(holder.isPinned, ((FavTopic) topic).isPinned() ? View.VISIBLE : View.GONE);
-        } catch (ClassCastException ex) {
-        }
+        setVisibility(holder.isPinned, topic instanceof FavTopic && Boolean.TRUE.equals(((FavTopic) topic).isPinned())
+                ? View.VISIBLE : View.GONE);
 
         switch (topic.getState()) {
             case IListItem.STATE_GREEN:
-                if (App.getInstance().getPreferences().getBoolean("oldIndicator", false)) {
+                if (topic instanceof Topic || App.getInstance().getPreferences().getBoolean("oldIndicator", false)) {
                     setVisibility(holder.Flag, View.VISIBLE);
-                    holder.Flag.setBackgroundColor(App.getContext().getResources().getColor(R.color.new_flag));
-                }
+                    holder.Flag.setBackgroundColor(topic instanceof Topic
+                            ? MaterialColors.getColor(view, androidx.appcompat.R.attr.colorPrimary)
+                            : App.getContext().getResources().getColor(R.color.new_flag));
+                } else setVisibility(holder.Flag, View.INVISIBLE);
                 break;
             case IListItem.STATE_RED:
                 setVisibility(holder.Flag, View.VISIBLE);
@@ -216,6 +242,8 @@ public class ListAdapter extends BaseAdapter implements Filterable {
         TextView TopLeft;
         TextView TopRight;
         TextView Main;
+        ColorStateList defaultTextColor;
+        Typeface defaultTypeface;
         TextView SubMain;
         View isPinned;
     }

@@ -15,21 +15,22 @@ import com.nostra13.universalimageloader.core.assist.FailReason;
 import com.nostra13.universalimageloader.core.listener.ImageLoadingListener;
 
 import org.softeg.slartus.forpdaapi.devdb.DevModel;
+import org.softeg.slartus.forpdaapi.IListItem;
 import org.softeg.slartus.forpdaplus.R;
 
 import java.util.ArrayList;
 
 public class DevDbModelsAdapter extends BaseAdapter {
     private final LayoutInflater mInflater;
-    private ArrayList<DevModel> mData;
+    private ArrayList<? extends IListItem> mData;
     private final ImageLoader imageLoader;
-    public DevDbModelsAdapter(Context context, ArrayList<DevModel> data) {
+    public DevDbModelsAdapter(Context context, ArrayList<? extends IListItem> data) {
         mInflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mData = data;
         imageLoader=ImageLoader.getInstance();
     }
 
-    public void setData(ArrayList<DevModel> data) {
+    public void setData(ArrayList<? extends IListItem> data) {
         mData = data;
     }
 
@@ -65,7 +66,7 @@ public class DevDbModelsAdapter extends BaseAdapter {
         } else {
             holder = (ViewHolder) view.getTag();
         }
-        DevModel item = mData.get(position);
+        DevModel item = (DevModel) mData.get(position);
 
         holder.titleTextView.setText(item.getMain());
         holder.descTextView.setText(item.getDescription());

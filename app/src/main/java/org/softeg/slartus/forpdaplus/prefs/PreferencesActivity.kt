@@ -61,6 +61,7 @@ class PreferencesActivity : BasePreferencesActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, intent: Intent?) {
+        super.onActivityResult(requestCode, resultCode, intent)
         if (resultCode == RESULT_OK)
             when (requestCode) {
                 NOTIFIERS_SERVICE_SOUND_REQUEST_CODE -> {
@@ -69,10 +70,10 @@ class PreferencesActivity : BasePreferencesActivity() {
                     Preferences.Notifications.sound = uri
                 }
                 PreferencesNotes.BACKUP_REQUEST_CODE -> {
-                    PreferencesNotes.showBackupNotesBackupDialog(this)
+                    intent?.data?.let { PreferencesNotes.backupNotes(this, it) }
                 }
                 PreferencesNotes.RESTORE_REQUEST_CODE -> {
-                    PreferencesNotes.restoreNotes(this)
+                    intent?.data?.let { PreferencesNotes.restoreNotes(this, it) }
                 }
             }
     }

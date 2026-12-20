@@ -170,14 +170,14 @@ public class TabDrawerMenu {
                 tabItem.setFragment(null);
                 TabsManager.getInstance().getTabItems().remove(tabItem);
 
-                if (TabsManager.getInstance().getTabByTag(tabItem.getParentTag()) != null)
-                    TabsManager.getInstance().setCurrentFragmentTag(tabItem.getParentTag());
-                else if (tag.equals(TabsManager.getInstance().getCurrentFragmentTag()))
-                    TabsManager.getInstance().setCurrentFragmentTag(TabsManager.getInstance().getTabItems().get(TabsManager.getInstance().getLastTabPosition(i)).getTag());
-
-                ((MainActivity) getContext()).showFragment(TabsManager.getInstance().getCurrentFragmentTag(), true);
-                ((MainActivity) getContext()).endActionFragment(TabsManager.getInstance().getTabByTag(TabsManager.getInstance().getCurrentFragmentTag()).getTitle());
-                ((MainActivity) getContext()).getmMainDrawerMenu().setItemCheckable(TabsManager.getInstance().getTabByTag(TabsManager.getInstance().getCurrentFragmentTag()).getTitle());
+                if (tag.equals(TabsManager.getInstance().getCurrentFragmentTag())) {
+                    if (TabsManager.getInstance().getTabByTag(tabItem.getParentTag()) != null)
+                        TabsManager.getInstance().setCurrentFragmentTag(tabItem.getParentTag());
+                    else TabsManager.getInstance().setCurrentFragmentTag(TabsManager.getInstance().getTabItems().get(TabsManager.getInstance().getLastTabPosition(i)).getTag());
+                    ((MainActivity) getContext()).showFragment(TabsManager.getInstance().getCurrentFragmentTag());
+                    ((MainActivity) getContext()).endActionFragment(TabsManager.getInstance().getTabByTag(TabsManager.getInstance().getCurrentFragmentTag()).getTitle());
+                    ((MainActivity) getContext()).getmMainDrawerMenu().setItemCheckable(TabsManager.getInstance().getTabByTag(TabsManager.getInstance().getCurrentFragmentTag()).getTitle());
+                }
                 refreshAdapter();
                 return;
             }

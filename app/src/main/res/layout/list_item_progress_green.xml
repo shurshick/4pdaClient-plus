@@ -20,7 +20,7 @@
 
     <LinearLayout
         android:id="@+id/imgFlag"
-        android:layout_width="3dp"
+        android:layout_width="5dp"
         android:layout_height="fill_parent"
         android:contentDescription="@null"
         android:orientation="horizontal" />

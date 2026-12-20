@@ -13,7 +13,6 @@ import com.nostra13.universalimageloader.core.ImageLoader;
 import com.nostra13.universalimageloader.core.listener.PauseOnScrollListener;
 
 import org.softeg.slartus.forpdaapi.IListItem;
-import org.softeg.slartus.forpdaapi.devdb.DevModel;
 import org.softeg.slartus.forpdaapi.devdb.NewDevDbApi;
 import org.softeg.slartus.forpdaplus.Client;
 import org.softeg.slartus.forpdaplus.classes.MenuListDialog;
@@ -30,9 +29,6 @@ public class DevDbModelsFragment extends BaseTaskListFragment {
     public static final String BRAND_TITLE_KEY = "BRAND_TITLE_KEY";
     private String m_BrandUrl;
     private String m_BrandTitle;
-
-    protected ArrayList<DevModel> mData = new ArrayList<>();
-    protected ArrayList<DevModel> mLoadResultList;
 
     public DevDbModelsFragment() {
 
@@ -100,15 +96,20 @@ public class DevDbModelsFragment extends BaseTaskListFragment {
     @Override
     protected void deliveryResult(boolean isRefresh) {
         if (isRefresh)
-            mData.clear();
+            getMData().clear();
 
-        mData.addAll(mLoadResultList);
+        getMData().addAll(mLoadResultList);
 
         mLoadResultList.clear();
     }
 
     protected BaseAdapter createAdapter() {
-        return new DevDbModelsAdapter(getContext(), mData);
+        return new DevDbModelsAdapter(getContext(), getMData());
+    }
+
+    @Override
+    protected String getCacheKey() {
+        return "devdb_models_" + android.net.Uri.encode(String.valueOf(m_BrandUrl));
     }
 
     @Override

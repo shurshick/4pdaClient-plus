@@ -139,14 +139,8 @@ public abstract class BaseCatalogFragment extends BaseTaskListFragment {
         }
 
         @Override
-        protected Boolean doInBackground(Boolean[] p1) {
-            try {
-                BaseCatalogFragment fragment = (BaseCatalogFragment) owner.get();
-                return fragment != null && !isCancelled() && fragment.inBackground(mRefresh, mCatalogItem);
-            } catch (Throwable e) {
-                mEx = e;
-            }
-            return false;
+        protected boolean load(BaseTaskListFragment fragment) throws Throwable {
+            return ((BaseCatalogFragment) fragment).inBackground(mRefresh, mCatalogItem);
         }
     }
 

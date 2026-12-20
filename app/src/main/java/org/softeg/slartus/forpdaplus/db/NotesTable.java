@@ -11,7 +11,6 @@ import org.softeg.slartus.forpdaplus.App;
 import org.softeg.slartus.forpdaplus.common.AppLog;
 import org.softeg.slartus.forpdaplus.notes.Note;
 
-import java.io.File;
 import java.io.IOException;
 import java.text.ParseException;
 import java.util.ArrayList;
@@ -50,7 +49,7 @@ public class NotesTable {
             values.put(COLUMN_USER_ID, userId);
             values.put(COLUMN_USER, user);
             values.put(COLUMN_TOPIC, topic);
-            values.put(COLUMN_DATE, DbHelper.DateTimeFormat.format(new Date()));
+            values.put(COLUMN_DATE, DbHelper.getDateString(new Date()));
 
 
             db.insertOrThrow(TABLE_NAME, null, values);
@@ -77,7 +76,7 @@ public class NotesTable {
         values.put(COLUMN_USER_ID, note.UserId);
         values.put(COLUMN_USER, note.User);
         values.put(COLUMN_TOPIC, note.Topic);
-        values.put(COLUMN_DATE, DbHelper.DateTimeFormat.format(note.Date));
+        values.put(COLUMN_DATE, DbHelper.getDateString(note.Date));
         return values;
     }
 
@@ -206,7 +205,7 @@ public class NotesTable {
             NotesDbHelper dbHelper = new NotesDbHelper(App.getInstance());
             db = dbHelper.getWritableDatabase();
 
-            db.execSQL("delete from " + TABLE_NAME + " where " + COLUMN_ID + "=" + id);
+            db.delete(TABLE_NAME, COLUMN_ID + "=?", new String[]{id});
 
 
         } finally {
@@ -218,21 +217,30 @@ public class NotesTable {
 
     public static ArrayList<Note> getNotesFromFile(String filePath) throws ParseException {
 
-        try (SQLiteDatabase backupDb = SQLiteDatabase.openOrCreateDatabase(new File(filePath), null)) {
+        try (SQLiteDatabase backupDb = SQLiteDatabase.openDatabase(filePath, null, SQLiteDatabase.OPEN_READONLY)) {
 
             return getNotes(backupDb, null);
         }
     }
 
     public static int restoreFrom(ArrayList<Note> notes) throws IOException {
+        NotesDbHelper dbHelper = new NotesDbHelper(App.getInstance());
+        try (SQLiteDatabase db = dbHelper.getWritableDatabase()) {
+            replaceNotes(db, notes);
+            return notes.size();
+        }
+    }
 
-        SQLiteDatabase db = null;
+    public static void writeBackup(String filePath) throws IOException, ParseException {
+        ArrayList<Note> notes = getNotes((String) null);
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(filePath, null, SQLiteDatabase.OPEN_READWRITE)) {
+            replaceNotes(db, notes);
+        }
+    }
+
+    private static void replaceNotes(SQLiteDatabase db, ArrayList<Note> notes) {
+        db.beginTransaction();
         try {
-
-
-            NotesDbHelper dbHelper = new NotesDbHelper(App.getInstance());
-            db = dbHelper.getWritableDatabase();
-            db.beginTransaction();
             db.execSQL("delete from " + TABLE_NAME);
             for (Note note : notes) {
                 ContentValues values = getContentValues(note);
@@ -241,13 +249,8 @@ public class NotesTable {
             }
 
             db.setTransactionSuccessful();
-            return notes.size();
         } finally {
-            if (db != null) {
-                db.endTransaction();
-                db.close();
-            }
-
+            db.endTransaction();
         }
     }
 }

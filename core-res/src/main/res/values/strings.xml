@@ -262,7 +262,15 @@
     <string name="download_method">Способ скачивания</string>
     <string name="download_method_notify"><![CDATA[Вы можете изменить способ скачивания в настройках программы: Просмотр темы>>Скачивание файлов>>Скачивать файл при помощи…]]></string>
     <string name="request_link">Запрос ссылки</string>
+    <string name="topic_unread">Непрочитанная тема</string>
+    <string name="topic_read">Прочитанная тема</string>
+    <string name="list_refresh_failed">Не удалось обновить список. Показаны сохранённые данные.</string>
     <string name="download_link_error">Не удалось получить ссылку на файл (%1$s). Проверьте доступ к файлу и вход на сайт.</string>
+    <string name="download_saved">Файл сохранён в папку «Загрузки»</string>
+    <string name="notes_backup_saved">Резервная копия заметок сохранена.</string>
+    <string name="notes_restore_confirm">Заметок для восстановления: %1$d. Все существующие заметки будут заменены содержимым резервной копии.</string>
+    <string name="notes_restore_done">Заметок восстановлено: %1$d.</string>
+    <string name="download_transfer_error">Не удалось скачать файл с %1$s. %2$s</string>
     <string name="edit_post_combined">Ред. сообщения</string>
     <string name="answer">Ответ</string>
     <string name="no_attachment_on_page">Страница не имеет вложений</string>

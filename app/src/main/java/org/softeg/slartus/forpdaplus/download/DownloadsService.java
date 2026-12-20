@@ -64,28 +64,54 @@ public class DownloadsService {
                         } else {
                             if (android.os.Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(context1, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
                                 Toast.makeText(context1, R.string.no_permission, Toast.LENGTH_SHORT).show();
-                            else
-                                new GetTempUrlTask(context1, uri -> {
-                                    try {
-                                        Uri source = Uri.parse(url);
-                                        Uri file = "attach".equals(source.getQueryParameter("act")) ? uri : source;
-                                        String path = file.getEncodedPath();
-                                        String fileName = path == null ? "" : UrlExtensions.getFileNameFromUrl(path);
-                                        if (fileName.isEmpty()) fileName = android.webkit.URLUtil.guessFileName(uri.toString(), null, null);
-                                        systemDownload(context1, fileName, uri.toString());
-                                        if (finish)
-                                            ((Activity) context1).finish();
-                                    } catch (Throwable e) {
-                                        AppLog.e(context1, e);
-                                    }
-                                })
-                                        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
+                            else if (!"3".equals(value == null ? "" : value.toString()) && isForumFile(url))
+                                internalDownload(context1, url, finish);
+                            else new GetTempUrlTask(context1, uri -> {
+                                try {
+                                    systemDownload(context1, fileName(url, uri), uri.toString());
+                                    if (finish) ((Activity) context1).finish();
+                                } catch (Throwable e) {
+                                    AppLog.e(context1, e);
+                                }
+                            }).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
                         }
                     } catch (Throwable ex) {
                         AppLog.e(context1, ex);
                     }
                 }, context1.getString(R.string.download_method_notify)
         );
+    }
+
+    private static boolean isForumFile(String url) {
+        Uri uri = Uri.parse(url);
+        String host = uri.getHost();
+        if (host == null) return false;
+        host = host.toLowerCase(java.util.Locale.ROOT);
+        if (host.endsWith(".4pda.ws")) return true;
+        String path = uri.getPath();
+        return (host.equals("4pda.to") || host.equals("4pda.ru") || host.equals("www.4pda.to") || host.equals("www.4pda.ru"))
+                && ((path != null && path.startsWith("/forum/dl/post/")) || "attach".equals(uri.getQueryParameter("act")));
+    }
+
+    private static String fileName(String url, Uri target) throws java.io.UnsupportedEncodingException {
+        Uri source = Uri.parse(url);
+        Uri file = "attach".equals(source.getQueryParameter("act")) ? target : source;
+        String path = file.getEncodedPath();
+        String name = path == null ? "" : UrlExtensions.getFileNameFromUrl(path);
+        if (name.isEmpty() || name.equals(".") || name.equals("..")) return "downloadfile";
+        return name;
+    }
+
+    private static void internalDownload(Context context, String url, boolean finish) {
+        new GetTempUrlTask(context, uri -> {
+            try {
+                new FileDownloadTask(context, uri.toString(), fileName(url, uri), finish,
+                        retryContext -> internalDownload(retryContext, url, finish))
+                        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+            } catch (Throwable ex) {
+                AppLog.e(context, ex);
+            }
+        }).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
     }
 
 

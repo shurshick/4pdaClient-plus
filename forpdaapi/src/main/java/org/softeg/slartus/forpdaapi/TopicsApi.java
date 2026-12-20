@@ -69,7 +69,9 @@ public class TopicsApi {
         String uri = URIUtils.createURI("http", HostHelper.getHost(), "/forum/index.php",
                 qparams, "UTF-8");
 
-        String pageBody = HttpHelper.performGet(uri).getResponseBody();
+        AppResponse response = HttpHelper.performGet(uri);
+        if (response.getCode() < 200 || response.getCode() >= 300) throw new NotReportException("HTTP " + response.getCode());
+        String pageBody = response.getResponseBody();
 
         Matcher m = countPattern.matcher(pageBody);
         if (m.find()) {
@@ -125,14 +127,19 @@ public class TopicsApi {
         }
 
         if (fullPagesList) {
-            while (true) {
-                if (listInfo.getOutCount() <= res.size())
-                    break;
-                listInfo.setFrom(res.size());
-                ArrayList<FavTopic> nextPageTopics = getFavTopics(sortKey, sortBy, pruneDay, topicFilter, false, false, listInfo);
-                if (nextPageTopics.size() == 0)
-                    break;
-                res.addAll(nextPageTopics);
+            int offset = listInfo.getFrom() + res.size();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (FavTopic topic : res) seen.add(topic.getTid());
+            while (offset < listInfo.getOutCount() && !res.isEmpty()) {
+                ListInfo nextPage = new ListInfo();
+                nextPage.setFrom(offset);
+                ArrayList<FavTopic> nextPageTopics = getFavTopics(sortKey, sortBy, pruneDay, topicFilter, false, false, nextPage);
+                if (nextPageTopics.isEmpty()) break;
+                int before = res.size();
+                for (FavTopic topic : nextPageTopics) if (seen.add(topic.getTid())) res.add(topic);
+                if (res.size() == before) break;
+                offset += nextPageTopics.size();
+                if (nextPage.getOutCount() > 0) listInfo.setOutCount(nextPage.getOutCount());
             }
         }
         if (unreadInTop) {
@@ -164,12 +171,13 @@ public class TopicsApi {
                                                                 ListInfo listInfo) throws IOException {
 
         AppResponse appResponse = Http.Companion.getInstance().performGetFull(url);
+        if (appResponse.getCode() < 200 || appResponse.getCode() >= 300) throw new NotReportException("HTTP " + appResponse.getCode());
         String pageBody = appResponse.getResponseBody();
         if (pageBody == null)
             pageBody = "";
         ArrayList<Topic> res = new ArrayList<>();
 
-        if ((HttpHelper.getRedirectUri() != null && HttpHelper.getRedirectUri().toString().toLowerCase(java.util.Locale.ROOT).contains("act=search"))
+        if ((appResponse.getRedirectUrl() != null && appResponse.getRedirectUrl().toLowerCase(java.util.Locale.ROOT).contains("act=search"))
                 || url.toLowerCase(java.util.Locale.ROOT).contains("act=search")) {
             res = SearchApi.INSTANCE.parse(pageBody, listInfo);
         } else {

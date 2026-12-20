@@ -54,6 +54,7 @@ import org.softeg.slartus.forpdaplus.fragments.search.SearchPostFragment;
 import org.softeg.slartus.forpdaplus.fragments.search.SearchSettingsDialogFragment;
 import org.softeg.slartus.forpdaplus.fragments.search.SearchTopicsFragment;
 import org.softeg.slartus.forpdaplus.listfragments.BricksListDialogFragment;
+import org.softeg.slartus.forpdaplus.listfragments.BaseTaskListFragment;
 import org.softeg.slartus.forpdaplus.listfragments.IBrickFragment;
 import org.softeg.slartus.forpdaplus.listtemplates.BrickInfo;
 import org.softeg.slartus.forpdaplus.listtemplates.FavoritesBrickInfo;
@@ -146,8 +147,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
         return mMainDrawerMenu;
     }
 
-    public boolean hack = false;
-
     public Context getContext() {
         return this;
     }
@@ -156,7 +155,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     public void startActivityForResult(android.content.Intent intent, int requestCode) {
         try {
             super.startActivityForResult(intent, requestCode);
-            hack = true;
         } catch (Exception ex) {
             Timber.e(new NotReportException(ex.getMessage(), ex));
         }
@@ -191,9 +189,9 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
                 return;
             }
             //Фиксим intent
-            Intent intent = new Intent();
+            Intent intent = new Intent(this, MainActivity.class);
             intent.setAction(Intent.ACTION_MAIN);
-            intent.addCategory(Intent.CATEGORY_HOME);
+            intent.addCategory(Intent.CATEGORY_LAUNCHER);
             setIntent(intent);
             lastTheme = AppTheme.getThemeStyleResID();
 
@@ -579,10 +577,16 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
         }
 
         String currentFragmentTag = String.valueOf(TabsManager.getInstance().getCurrentFragmentTag());
+        Fragment current = getSupportFragmentManager().findFragmentByTag(tag);
+        if (tag.equals(currentFragmentTag) && current != null && current.isVisible()
+                && current.getLifecycle().getCurrentState() == androidx.lifecycle.Lifecycle.State.RESUMED) {
+            updateBottomNavigation(tag);
+            return;
+        }
 
         endActionFragment(title, tag);
-        FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-        hideFragments(transaction, true);
+        FragmentTransaction transaction = getSupportFragmentManager().beginTransaction().setReorderingAllowed(true);
+        hideFragments(transaction, true, tag);
         if (tag.equals(currentFragmentTag)) {
             if (getSupportFragmentManager().findFragmentByTag(currentFragmentTag) == null) {
                 addFragment(transaction, fragment, tag);
@@ -599,34 +603,38 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
                 } else {
                     showFragment(transaction, tag);
                     if (Preferences.Lists.isRefreshOnTab())
-                        handler.postDelayed(() -> ((IBrickFragment) getSupportFragmentManager().findFragmentByTag(tag)).loadData(true), 300);
+                        handler.postDelayed(() -> {
+                            if (!tag.equals(TabsManager.getInstance().getCurrentFragmentTag())) return;
+                            Fragment selected = getSupportFragmentManager().findFragmentByTag(tag);
+                            if (selected instanceof BaseTaskListFragment)
+                                ((BaseTaskListFragment) selected).refreshIfIdle();
+                            else if (selected instanceof IBrickFragment) ((IBrickFragment) selected).loadData(true);
+                        }, 300);
                 }
             }
         }
         transaction.commitAllowingStateLoss();
     }
 
-    private void hideFragments(FragmentTransaction transaction, boolean withAnimation) {
+    private void hideFragments(FragmentTransaction transaction, boolean withAnimation, String exceptTag) {
         if (withAnimation)
             transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_CLOSE);
         else
             transaction.setTransition(FragmentTransaction.TRANSIT_NONE);
         for (Fragment fr : getSupportFragmentManager().getFragments()) {
-            if (fr != null && !(fr instanceof UserInfoMenuFragment)) {
-                if (fr.isVisible())
-                    fr.onPause();
-                transaction.hide(fr);
+            if (fr != null && !(fr instanceof UserInfoMenuFragment) && !TextUtils.equals(exceptTag, fr.getTag())) {
+                transaction.hide(fr).setMaxLifecycle(fr, androidx.lifecycle.Lifecycle.State.STARTED);
             }
         }
     }
 
     private void showFragment(FragmentTransaction transaction, String tag) {
         Fragment fragment = getSupportFragmentManager().findFragmentByTag(tag);
-        fragment.onResume();
-        transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN).show(fragment);
+        transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN).show(fragment)
+                .setMaxLifecycle(fragment, androidx.lifecycle.Lifecycle.State.RESUMED);
     }
 
-    public void showFragment(String tag, boolean onresume) {
+    public void showFragment(String tag) {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         Fragment fragment = getSupportFragmentManager().findFragmentByTag(tag);
         if (fragment == null) {
@@ -638,8 +646,8 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             transaction.commitAllowingStateLoss();
             return;
         }
-        if (onresume) fragment.onResume();
-        transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN).show(fragment);
+        transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN).show(fragment)
+                .setMaxLifecycle(fragment, androidx.lifecycle.Lifecycle.State.RESUMED);
         transaction.commitAllowingStateLoss();
     }
 
@@ -669,11 +677,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
         outState.putInt("tabIterator", TabsManager.getInstance().getTabIterator());
         outState.putString("currentTag", TabsManager.getInstance().getCurrentFragmentTag());
         super.onSaveInstanceState(outState);
-        if (hack) {
-            onStop();
-            onStart();
-        }
-        hack = false;
     }
 
     public static SharedPreferences getPreferences() {
@@ -716,7 +719,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             handler.sendMessage(msg);
         }
         m_ExitWarned = false;
-        onStart();
 
     }
 
@@ -739,12 +741,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
         tabTagForRemove = null;
         tabOnIntent = null;
 
-        if (!(String.valueOf(TabsManager.getInstance().getCurrentFragmentTag())).equals("null")) {
-            Fragment fragment = getSupportFragmentManager().findFragmentByTag(TabsManager.getInstance().getCurrentFragmentTag());
-            if (fragment != null) {
-                fragment.onResume();
-            }
-        }
         int[] ints = new int[2];
         appBarLayout.getLocationOnScreen(ints);
         if (statusBarHeight != ints[1] && ints[1] != 0)
@@ -756,12 +752,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
         super.onPause();
         QmsWidgetProvider.sendUpdateIntent(this.getApplicationContext());
         activityPaused = true;
-        if (!(String.valueOf(TabsManager.getInstance().getCurrentFragmentTag())).equals("null")) {
-            Fragment fragment = getSupportFragmentManager().findFragmentByTag(TabsManager.getInstance().getCurrentFragmentTag());
-            if (fragment != null) {
-                fragment.onPause();
-            }
-        }
     }
 
 
@@ -820,7 +810,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             tabTagForRemove = tag;
         } else {
             FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-            hideFragments(transaction, false);
             transaction.remove(getSupportFragmentManager().findFragmentByTag(tag));
             transaction.commitAllowingStateLoss();
             mTabDraweMenu.removeTab(tag);
@@ -829,7 +818,6 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
 
     public void removeTabs(List<TabItem> items) {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-        hideFragments(transaction, false);
         for (TabItem item : items) {
             transaction.remove(item.getFragment());
             TabsManager.getInstance().getTabItems().remove(item);

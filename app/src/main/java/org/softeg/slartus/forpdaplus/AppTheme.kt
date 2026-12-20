@@ -6,7 +6,6 @@ import android.os.Build
 import android.view.Window
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import kotlinx.coroutines.runBlocking
 import ru.softeg.slartus.common.api.*
 
 object AppTheme {
@@ -15,28 +14,15 @@ object AppTheme {
 
     @JvmStatic
     var appStyle: AppStyle
-        get() {
-            // TODO: Change
-            return runBlocking {
-                requireNotNull(appTheme).getStyle()
-            }
-        }
+        get() = requireNotNull(appTheme).getStyle()
         set(value) {
-            runBlocking { // TODO: Remove blocking
-                requireNotNull(appTheme).putStyle(value)
-            }
+            requireNotNull(appTheme).putStyle(value)
         }
 
     var mainAccent: AppAccentColor
-        get() {
-            return runBlocking {   // TODO: Remove blocking
-                requireNotNull(appTheme).getAccentColor()
-            }
-        }
+        get() = requireNotNull(appTheme).getAccentColor()
         set(value) {
-            runBlocking { // TODO: Remove blocking
-                requireNotNull(appTheme).putAccentColor(value)
-            }
+            requireNotNull(appTheme).putAccentColor(value)
         }
 
     @JvmStatic

@@ -112,6 +112,7 @@ public class TopicApi {
         int topicsCount = 0;
         while (true) {
             ArrayList<FavTopic> topics = TopicsApi.getFavTopics( listInfo);
+            if (topics.isEmpty()) break;
 
             for (FavTopic topic : topics) {
                 if (!topicId.equals(topic.getId())) continue;

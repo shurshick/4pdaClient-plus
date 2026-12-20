@@ -15,14 +15,9 @@ import android.widget.BaseAdapter
 import android.widget.ListView
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.softeg.slartus.forpdaapi.IListItem
 import org.softeg.slartus.forpdaplus.App
 import org.softeg.slartus.forpdaplus.AppTheme
@@ -33,6 +28,7 @@ import org.softeg.slartus.forpdaplus.fragments.GeneralFragment
 import org.softeg.slartus.forpdaplus.listfragments.adapters.ListAdapter
 import org.softeg.slartus.forpdaplus.prefs.Preferences
 import org.softeg.slartus.forpdaplus.repositories.UserInfoRepositoryImpl
+import org.softeg.slartus.forpdaplus.repositories.loginChanges
 import java.util.*
 import kotlin.math.max
 import kotlin.math.min
@@ -128,16 +124,10 @@ abstract class BaseListFragment : BaseBrickFragment(), AdapterView.OnItemClickLi
                 CoroutineExceptionHandler { _, throwable ->
                     AppLog.e(throwable)
                 }
-            lifecycleScope.launch(Dispatchers.IO + coroutineExceptionHandler) {
+            viewLifecycleOwner.lifecycleScope.launch(coroutineExceptionHandler) {
                 UserInfoRepositoryImpl.instance.userInfo
-                    .distinctUntilChanged()
-                    .collect {
-                        if (it.logined) {
-                            withContext(Dispatchers.Main) {
-                                loadData(true)
-                            }
-                        }
-                    }
+                    .loginChanges()
+                    .collect { loadData(true) }
             }
         }
         mListViewLoadMoreFooter = ListViewLoadMoreFooter(view.context, listView!!)

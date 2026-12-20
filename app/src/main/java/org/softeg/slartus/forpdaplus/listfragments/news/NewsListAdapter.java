@@ -13,6 +13,7 @@ import com.nostra13.universalimageloader.core.ImageLoader;
 import com.nostra13.universalimageloader.core.imageaware.ImageViewAware;
 
 import org.softeg.slartus.forpdaapi.News;
+import org.softeg.slartus.forpdaapi.IListItem;
 import org.softeg.slartus.forpdaplus.App;
 import org.softeg.slartus.forpdaplus.R;
 import org.softeg.slartus.forpdaplus.prefs.Preferences;
@@ -23,14 +24,14 @@ import java.util.ArrayList;
  * Created by slartus on 20.02.14.
  */
 public class NewsListAdapter extends BaseAdapter {
-    private ArrayList<News> newsList;
+    private ArrayList<? extends IListItem> newsList;
 
     final LayoutInflater inflater;
     private final ImageLoader imageLoader;
     private Boolean mLoadImages;
     private int mNewsListRowId;
 
-    public NewsListAdapter(Context context, ArrayList<News> newsList, ImageLoader imageLoader) {
+    public NewsListAdapter(Context context, ArrayList<? extends IListItem> newsList, ImageLoader imageLoader) {
         inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mNewsListRowId = Preferences.News.List.getNewsListViewId();
         this.imageLoader = imageLoader;
@@ -46,7 +47,7 @@ public class NewsListAdapter extends BaseAdapter {
         super.notifyDataSetChanged();
     }
 
-    public void setData(ArrayList<News> data) {
+    public void setData(ArrayList<? extends IListItem> data) {
         this.newsList = data;
     }
 
@@ -89,7 +90,7 @@ public class NewsListAdapter extends BaseAdapter {
         } else {
             holder = (ViewHolder) rowView.getTag();
         }
-        final News data = newsList.get(position);
+        final News data = (News) newsList.get(position);
         if (holder.textComments != null)
             holder.textComments.setText(String.valueOf(data.getCommentsCount()));
         if (holder.textAuthor != null) {

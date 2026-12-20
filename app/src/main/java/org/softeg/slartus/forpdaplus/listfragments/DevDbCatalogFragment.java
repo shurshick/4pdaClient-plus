@@ -42,6 +42,14 @@ public class DevDbCatalogFragment extends BaseCatalogFragment {
     }
 
     @Override
+    public void saveCache() {
+    }
+
+    @Override
+    public void loadCache() {
+    }
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         removeArrow();

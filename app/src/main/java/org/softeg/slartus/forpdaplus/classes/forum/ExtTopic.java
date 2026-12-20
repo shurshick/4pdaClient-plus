@@ -3,13 +3,11 @@ package org.softeg.slartus.forpdaplus.classes.forum;
 import android.text.TextUtils;
 
 import org.softeg.slartus.forpdaapi.Topic;
-import org.softeg.slartus.forpdaplus.Client;
 import org.softeg.slartus.forpdaplus.classes.ForumItem;
 import org.softeg.slartus.forpdaplus.classes.IListItem;
 import org.softeg.slartus.forpdaplus.fragments.topic.ThemeFragment;
 
 import java.io.Serializable;
-import java.net.URI;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -43,11 +41,7 @@ public class ExtTopic extends Topic implements ForumItem, IListItem, Serializabl
         if (m_PagesCount == 1)
             return 0;
 
-        if (TextUtils.isEmpty(lastUrl)) {
-            URI redirectUri = Client.getInstance().getRedirectUri();
-            if (redirectUri != null)
-                lastUrl1 = redirectUri.toString();
-        } else {
+        if (!TextUtils.isEmpty(lastUrl)) {
             lastUrl1 = lastUrl;
         }
         Pattern p = Pattern.compile("st=(\\d+)");

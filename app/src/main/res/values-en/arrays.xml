@@ -102,12 +102,14 @@
 
 
     <string-array name="downloaderManagersArray">
+        <item>Built-in attachment downloader</item>
         <item>System manager</item>
         <item>External manager</item>
     </string-array>
 
     <string-array name="downloaderManagersValues">
         <item>1</item>
+        <item>3</item>
         <item>2</item>
     </string-array>
 

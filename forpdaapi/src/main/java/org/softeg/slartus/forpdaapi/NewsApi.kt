@@ -121,7 +121,9 @@ object NewsApi {
     }
 
     fun parseNewsListPage(httpClient: IHttpClient, requestUrl: String, res: ArrayList<News>): String {
-        val dailyNewsPage = httpClient.performGet(UrlExtensions.removeDoubleSplitters(requestUrl)).responseBody
+        val response = httpClient.performGet(UrlExtensions.removeDoubleSplitters(requestUrl))
+        if (response.code !in 200..299) throw NotReportException("HTTP ${response.code}")
+        val dailyNewsPage = response.responseBody
         val doc = Jsoup.parse(dailyNewsPage, "https://${HostHelper.host}")
         val articleElements = doc.select("article.post")
         for (articleElement in articleElements) {

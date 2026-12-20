@@ -54,7 +54,7 @@ class QmsContactThreadsViewModel @Inject constructor(
             state[QmsContactThreadsFragment.ARG_CONTACT_ID] = value
         }
 
-    val accentColor: AppAccentColor = runBlocking { appTheme.getAccentColor()} // TODO: убрать runBlocking
+    val accentColor: AppAccentColor = appTheme.getAccentColor()
 
     init {
         reload()

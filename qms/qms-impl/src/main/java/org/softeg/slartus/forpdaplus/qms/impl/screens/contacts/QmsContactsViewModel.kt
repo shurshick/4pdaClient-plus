@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.softeg.slartus.forpdaplus.core.AppPreferences
 import org.softeg.slartus.forpdaplus.core.QmsPreferences
 import ru.softeg.slartus.qms.api.repositories.QmsContactsRepository
@@ -26,7 +25,7 @@ class QmsContactsViewModel @Inject constructor(
 
     val showAvatars: Boolean = qmsPreferences.showAvatars
     val squareAvatars: Boolean = qmsPreferences.squareAvatars
-    val accentColor: AppAccentColor = runBlocking { appTheme.getAccentColor()} // TODO: убрать runBlocking
+    val accentColor: AppAccentColor = appTheme.getAccentColor()
 
     private val errorHandler = CoroutineExceptionHandler { _, ex ->
         _events.value = QmsContactsAction.Error(ex)

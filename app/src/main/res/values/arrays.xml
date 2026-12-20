@@ -107,12 +107,14 @@
 
 
     <string-array name="downloaderManagersArray">
+        <item>Встроенного загрузчика вложений</item>
         <item>Системного менеджера</item>
         <item>Внешнего менеджера</item>
     </string-array>
 
     <string-array name="downloaderManagersValues">
         <item>1</item>
+        <item>3</item>
         <item>2</item>
     </string-array>
 

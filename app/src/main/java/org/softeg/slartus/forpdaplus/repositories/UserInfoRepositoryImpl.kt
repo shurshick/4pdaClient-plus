@@ -3,6 +3,9 @@ package org.softeg.slartus.forpdaplus.repositories
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.softeg.slartus.forpdaplus.App
@@ -100,4 +103,10 @@ class UserInfoRepositoryImpl(
         val instance by lazy { Holder.INSTANCE }
     }
 }
+
+internal fun Flow<UserInfo>.loginChanges(): Flow<String> =
+    map { if (it.logined) it.id.takeIf(String::isNotEmpty) else null }
+        .distinctUntilChanged()
+        .drop(1)
+        .filterNotNull()
 

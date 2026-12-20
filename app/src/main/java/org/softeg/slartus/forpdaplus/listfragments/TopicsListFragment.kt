@@ -55,7 +55,12 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
     override fun loadCache() {
         clearNotification(2)
         super.loadCache()
+    }
+
+    override fun deliveryCache() {
+        super.deliveryCache()
         sort()
+        adapter?.notifyDataSetChanged()
     }
 
     @Throws(IOException::class, ParseException::class, URISyntaxException::class)
@@ -68,12 +73,9 @@ abstract class TopicsListFragment : BaseTaskListFragment() {
 
     override fun deliveryResult(isRefresh: Boolean) {
         if (isRefresh) mData.clear()
-        val ids: MutableList<CharSequence> = ArrayList()
-        for (item in mData) {
-            ids.add(item.id)
-        }
+        val ids = mData.mapNotNull { it.id }.toHashSet()
         for (item in mLoadResultList) {
-            if (ids.contains(item.id)) continue
+            if (item.id != null && !ids.add(item.id)) continue
             mData.add(item)
         }
         mLoadResultList.clear()

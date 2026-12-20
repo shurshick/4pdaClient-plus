@@ -21,13 +21,11 @@ class ForumRepositoryImpl @Inject constructor(
         get() = _forum.asStateFlow()
 
     private val loadMutex = Mutex()
-    private var initialized = false
-
     override suspend fun load(force: Boolean) = loadMutex.withLock {
         if (_forum.value.isEmpty()) {
             _forum.value = forumTable.getAll().ifEmpty { assetsForumDataSource.getAll() }
         }
-        if (initialized && !force) return@withLock
+        if (_forum.value.isNotEmpty() && !force) return@withLock
 
         val forums = fetch(forumService::getGithubForum).ifEmpty {
             fetch(forumService::getSlartusForum)
@@ -36,7 +34,6 @@ class ForumRepositoryImpl @Inject constructor(
             forumTable.merge(forums)
             _forum.value = forumTable.getAll()
         }
-        initialized = true
     }
 
     private suspend fun fetch(source: suspend () -> List<ForumItem>): List<ForumItem> = try {

@@ -104,7 +104,6 @@ public class TopicsHistoryTable {
 
     public static void addHistory(ExtTopic topic, String lastUrl) {
         if (topic.getId() == null) return;
-        TopicsTable.addTopic(topic, true);
         SQLiteDatabase db = null;
 
         try {
@@ -113,18 +112,21 @@ public class TopicsHistoryTable {
             db = dbHelper.getWritableDatabase();
 
             assert db != null;
-            db.execSQL("delete from " + TABLE_NAME + " where " + COLUMN_TOPIC_ID + "=" + topic.getId());
+            db.beginTransaction();
+            TopicsTable.addTopic(db, topic, true);
+            db.delete(TABLE_NAME, COLUMN_TOPIC_ID + "=?", new String[]{topic.getId()});
 
             ContentValues values = new ContentValues();
             values.put(COLUMN_TOPIC_ID, topic.getId());
-            values.put(COLUMN_DATETIME, DbHelper.DateTimeFormat.format(new Date()));
+            values.put(COLUMN_DATETIME, DbHelper.getDateString(new Date()));
             values.put(COLUMN_URL, lastUrl);
             db.insertOrThrow(TABLE_NAME, null, values);
+            db.setTransactionSuccessful();
         } catch (Exception ex) {
             AppLog.e(App.getInstance(), ex);
         } finally {
             if (db != null) {
-
+                if (db.inTransaction()) db.endTransaction();
                 db.close();
             }
         }
@@ -139,7 +141,7 @@ public class TopicsHistoryTable {
             db = dbHelper.getWritableDatabase();
 
             assert db != null;
-            db.execSQL("delete from " + TABLE_NAME + " where " + COLUMN_TOPIC_ID + "=" + id);
+            db.delete(TABLE_NAME, COLUMN_TOPIC_ID + "=?", new String[]{id.toString()});
 
         } catch (Exception ex) {
             AppLog.e(App.getInstance(), ex);

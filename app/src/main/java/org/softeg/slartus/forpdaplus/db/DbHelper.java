@@ -13,8 +13,9 @@ import java.util.Date;
 import java.util.Locale;
 
 public class DbHelper extends SQLiteAssetHelper {
-    public static SimpleDateFormat DateTimeFormat = new SimpleDateFormat(
-            "yyyy.MM.dd HH:mm:ss", Locale.ENGLISH);
+    private static SimpleDateFormat dateTimeFormat() {
+        return new SimpleDateFormat("yyyy.MM.dd HH:mm:ss", Locale.ENGLISH);
+    }
     private static final int DATABASE_VERSION = 11;
     private static final String DATABASE_NAME = "base";
 
@@ -35,7 +36,7 @@ public class DbHelper extends SQLiteAssetHelper {
         if (text == null || TextUtils.isEmpty(text))
             return null;
         try {
-            return DateTimeFormat.parse(text.trim());
+            return dateTimeFormat().parse(text.trim());
         } catch (Exception ex) {
             return null;
         }
@@ -43,6 +44,6 @@ public class DbHelper extends SQLiteAssetHelper {
 
     public static String getDateString(Date date) {
 
-        return DateTimeFormat.format(date);
+        return dateTimeFormat().format(date);
     }
 }
