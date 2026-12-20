@@ -37,7 +37,7 @@ public class TabDrawerMenu {
     private final RelativeLayout mDrawer;
     private final Activity mActivity;
     private final SelectItemListener mSelectItemListener;
-    public static TabAdapter adapter;
+    private TabAdapter adapter;
     private final ListView mListView;
     private final Handler handler = new Handler();
 
@@ -92,9 +92,18 @@ public class TabDrawerMenu {
         mListView.setAdapter(adapter);
     }
 
+    boolean belongsTo(Activity activity) {
+        return mActivity == activity;
+    }
+
+    void dispose() {
+        handler.removeCallbacksAndMessages(null);
+        mListView.setAdapter(null);
+    }
+
     private void closeAllTabs() {
         close();
-        new Handler().postDelayed(() -> {
+        handler.postDelayed(() -> {
             String lastBrick = Preferences.Lists.getLastSelectedList();
             List<TabItem> itemsForClose = new ArrayList<>();
 
@@ -140,6 +149,7 @@ public class TabDrawerMenu {
     };
 
     public void notifyDataSetChanged() {
+        handler.removeCallbacks(notifyAdapter);
         handler.postDelayed(notifyAdapter, 300);
     }
 

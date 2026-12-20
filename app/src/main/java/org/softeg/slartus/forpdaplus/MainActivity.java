@@ -275,6 +275,11 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     @Override
     protected void onDestroy() {
         Timber.uproot(timberTree);
+        mHandler.removeCallbacksAndMessages(null);
+        if (mTabDraweMenu != null && mTabDraweMenu.belongsTo(this)) {
+            mTabDraweMenu.dispose();
+            mTabDraweMenu = null;
+        }
         super.onDestroy();
     }
 
@@ -577,8 +582,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
 
     public void notifyTabAdapter() {
         if (mTabDraweMenu != null)
-            if (TabDrawerMenu.adapter != null)
-                mTabDraweMenu.notifyDataSetChanged();
+            mTabDraweMenu.notifyDataSetChanged();
     }
 
     private String lang = null;
