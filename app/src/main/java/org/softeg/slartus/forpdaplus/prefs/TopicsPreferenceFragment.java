@@ -79,7 +79,7 @@ public class TopicsPreferenceFragment extends PreferenceFragment implements Pref
 
     private void showSortDialog() {
         LayoutInflater inflater = LayoutInflater.from(getActivity());
-        View v = inflater.inflate(R.layout.topics_sort_dialog, null);
+        View v = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.topics_sort_dialog);
         assert v != null;
         final RadioGroup radioGroup = v.findViewById(R.id.rgSortType);
 
@@ -114,19 +114,15 @@ public class TopicsPreferenceFragment extends PreferenceFragment implements Pref
                     @Override
                     public void onPositive(MaterialDialog dialog) {
                         String sortValue = "date";
-                        switch (radioGroup.getCheckedRadioButtonId()) {
-                            case R.id.rbSortBySortOrder:
-                                sortValue = "sortorder";
-                                break;
-                            case R.id.rbSortByDate:
-                                sortValue = "date";
-                                break;
-                            case R.id.rbSortByDateAndNew:
-                                sortValue = "date_and_new";
-                                break;
-                            case R.id.rbSortByTitle:
-                                sortValue = "title";
-                                break;
+                        final int selectedId = radioGroup.getCheckedRadioButtonId();
+                        if (selectedId == R.id.rbSortBySortOrder) {
+                            sortValue = "sortorder";
+                        } else if (selectedId == R.id.rbSortByDate) {
+                            sortValue = "date";
+                        } else if (selectedId == R.id.rbSortByDateAndNew) {
+                            sortValue = "date_and_new";
+                        } else if (selectedId == R.id.rbSortByTitle) {
+                            sortValue = "title";
                         }
                         Preferences.List.setListSort(getListName(), sortValue + ".desc");
                         Toast.makeText(getActivity(), R.string.need_refresh_list,
@@ -135,19 +131,15 @@ public class TopicsPreferenceFragment extends PreferenceFragment implements Pref
                     @Override
                     public void onNeutral(MaterialDialog dialog) {
                         String sortValue = "date";
-                        switch (radioGroup.getCheckedRadioButtonId()) {
-                            case R.id.rbSortBySortOrder:
-                                sortValue = "sortorder";
-                                break;
-                            case R.id.rbSortByDate:
-                                sortValue = "date";
-                                break;
-                            case R.id.rbSortByDateAndNew:
-                                sortValue = "date_and_new";
-                                break;
-                            case R.id.rbSortByTitle:
-                                sortValue = "title";
-                                break;
+                        final int selectedId = radioGroup.getCheckedRadioButtonId();
+                        if (selectedId == R.id.rbSortBySortOrder) {
+                            sortValue = "sortorder";
+                        } else if (selectedId == R.id.rbSortByDate) {
+                            sortValue = "date";
+                        } else if (selectedId == R.id.rbSortByDateAndNew) {
+                            sortValue = "date_and_new";
+                        } else if (selectedId == R.id.rbSortByTitle) {
+                            sortValue = "title";
                         }
                         Preferences.List.setListSort(getListName(), sortValue + ".asc");
                         Toast.makeText(getActivity(), R.string.need_refresh_list,

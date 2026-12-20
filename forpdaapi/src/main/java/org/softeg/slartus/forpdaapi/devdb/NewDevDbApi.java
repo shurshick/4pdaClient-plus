@@ -112,7 +112,7 @@ public class NewDevDbApi {
             return root;
 
         String title;
-        switch (uri.getPathSegments().get(0).toLowerCase()) {
+        switch (uri.getPathSegments().get(0).toLowerCase(java.util.Locale.ROOT)) {
             case "phone":
                 title = "Сотовые телефоны";
                 break;

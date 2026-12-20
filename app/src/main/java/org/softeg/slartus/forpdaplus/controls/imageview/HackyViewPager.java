@@ -38,6 +38,8 @@ public class HackyViewPager extends ViewPager {
         return false;
     }
 
+    // This override handles page swipes/drags; child views own click actions.
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
 

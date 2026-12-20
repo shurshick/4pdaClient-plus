@@ -22,23 +22,25 @@ import java.util.regex.Pattern;
 import ru.slartus.http.AppResponse;
 
 public class DeviceDelete {
-    private final MainActivity activity;
-    private final String url;
-    private final String parentTag;
-
     public DeviceDelete(Context context, String url, String tag) {
-        activity = (MainActivity) context;
-        this.url = url;
-        parentTag = tag;
-        new LoadDeviceTask().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+        new LoadDeviceTask((MainActivity) context, url, tag).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
-    private boolean isActive() {
-        return !activity.isFinishing() && !activity.isDestroyed();
+    private static boolean isActive(MainActivity activity) {
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
     }
 
-    private class LoadDeviceTask extends AsyncTask<Void, Void, String> {
+    private static class LoadDeviceTask extends AsyncTask<Void, Void, String> {
+        private final java.lang.ref.WeakReference<MainActivity> activityRef;
+        private final String url;
+        private final String parentTag;
         private Exception error;
+
+        LoadDeviceTask(MainActivity activity, String url, String parentTag) {
+            activityRef = new java.lang.ref.WeakReference<>(activity);
+            this.url = url;
+            this.parentTag = parentTag;
+        }
 
         @Override
         protected String doInBackground(Void... params) {
@@ -57,7 +59,8 @@ public class DeviceDelete {
 
         @Override
         protected void onPostExecute(String name) {
-            if (!isActive()) return;
+            MainActivity activity = activityRef.get();
+            if (!isActive(activity)) return;
             if (error != null) {
                 AppLog.e(activity, error);
                 return;
@@ -67,12 +70,22 @@ public class DeviceDelete {
                     .content("Удалить устройство \"" + name + "\" из списка ваших устройств?")
                     .positiveText(R.string.delete)
                     .negativeText(R.string.cancel)
-                    .onPositive((dialog, which) -> new DeleteDeviceTask().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR))
+                    .onPositive((dialog, which) -> new DeleteDeviceTask(activity, url, parentTag).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR))
                     .show();
         }
     }
 
-    private class DeleteDeviceTask extends AsyncTask<Void, Void, Exception> {
+    private static class DeleteDeviceTask extends AsyncTask<Void, Void, Exception> {
+        private final java.lang.ref.WeakReference<MainActivity> activityRef;
+        private final String url;
+        private final String parentTag;
+
+        DeleteDeviceTask(MainActivity activity, String url, String parentTag) {
+            activityRef = new java.lang.ref.WeakReference<>(activity);
+            this.url = url;
+            this.parentTag = parentTag;
+        }
+
         @Override
         protected Exception doInBackground(Void... params) {
             try {
@@ -90,7 +103,8 @@ public class DeviceDelete {
 
         @Override
         protected void onPostExecute(Exception error) {
-            if (!isActive()) return;
+            MainActivity activity = activityRef.get();
+            if (!isActive(activity)) return;
             if (error != null) {
                 AppLog.e(activity, error);
                 return;

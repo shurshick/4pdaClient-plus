@@ -325,7 +325,6 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
         super.onSaveInstanceState(outState)
     }
 
-    @TargetApi(Build.VERSION_CODES.JELLY_BEAN)
     private fun setDataFromExtras(extras: Bundle?) {
         if (extras == null) return
         if (extras.containsKey(Intent.EXTRA_STREAM)) {
@@ -496,10 +495,8 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
                     -> try {
                         val intent = Intent(Intent.ACTION_GET_CONTENT)
                         intent.type = "*/*"
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
-                            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         intent.addCategory(Intent.CATEGORY_OPENABLE)
                         startActivityForResult(intent, MY_INTENT_CLICK_F)
 
@@ -520,8 +517,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
                             val imageintent = Intent(
                                 Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI
                             )
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2)
-                                imageintent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                            imageintent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                             startActivityForResult(imageintent, MY_INTENT_CLICK_I)
                         } catch (ex: ActivityNotFoundException) {
                             Toast.makeText(
@@ -746,7 +742,7 @@ class EditPostFragment : GeneralFragment(), EditPostFragmentListener {
     }
 
     private fun refreshAttachmentsInfo() {
-        btnAttachments?.text = (mEditpost?.attaches?.size ?: 0).toString()
+        btnAttachments?.text = String.format(java.util.Locale.getDefault(), "%d", (mEditpost?.attaches?.size ?: 0))
     }
 
     inner class AttachesAdapter internal constructor(private val content: List<EditAttach>) :

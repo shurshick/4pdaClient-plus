@@ -41,13 +41,10 @@ public class FilePath {
         return getLocalPath(context, uri);
     }
 
-    @TargetApi(Build.VERSION_CODES.KITKAT)
     private static String getLocalPath(final Context context, final Uri uri) {
-        //check here to KITKAT or new version
-        final boolean isKitKat = Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT;
 
         // DocumentProvider
-        if (isKitKat && DocumentsContract.isDocumentUri(context, uri)) {
+        if (DocumentsContract.isDocumentUri(context, uri)) {
 
             // не тестировал
             if (isMiui()) {
@@ -165,7 +162,6 @@ public class FilePath {
         return isMiui;
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.KITKAT)
     private static String getPathForMiui(final Context context, final Uri uri) {
         if (isGooglePhotosUri(uri))
             return uri.getLastPathSegment();
@@ -182,7 +178,7 @@ public class FilePath {
      * @param selectionArgs (Optional) Selection arguments used in the query.
      * @return The value of the _data column, which is typically a file path.
      */
-    @RequiresApi(api = Build.VERSION_CODES.KITKAT)
+
     private static String getDataColumn(Context context, Uri uri, String selection,
                                         String[] selectionArgs) {
 

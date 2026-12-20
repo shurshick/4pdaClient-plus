@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessories_label">Аксессуары</string>
+    <string name="advanced_options">Дополнительно</string>
+    <string name="attachment_count_initial">0</string>
+    <string name="captcha_image">Капча</string>
+    <string name="choose_directory_path">Путь к папке</string>
+    <string name="clear_message">Очистить сообщение</string>
+    <string name="clear_subject">Очистить заголовок</string>
+    <string name="close_all_tabs">Закрыть все</string>
+    <string name="close_search">Закрыть поиск</string>
+    <string name="close_tab">Закрыть вкладку</string>
+    <string name="device_label">Устройство</string>
+    <string name="edit_curator">Редактировать шапку</string>
+    <string name="load_more">Загрузить ещё</string>
+    <string name="loading_ellipsis">Загрузка…</string>
+    <string name="next_match">Следующее совпадение</string>
+    <string name="pinned_topic">Закреплённая тема</string>
+    <string name="previous_match">Предыдущее совпадение</string>
+    <string name="quote_text">Текст цитаты</string>
+    <string name="scroll_down">Прокрутить вниз</string>
+    <string name="scroll_up">Прокрутить вверх</string>
+    <string name="search_text">Текст поиска</string>
+    <string name="write_comment">Написать комментарий</string>
+    <string name="write_post">Написать сообщение</string>
+    <string name="truncated_path">…%1$s</string>
+    <string name="price_rubles">%1$s ₽</string>
+</resources>

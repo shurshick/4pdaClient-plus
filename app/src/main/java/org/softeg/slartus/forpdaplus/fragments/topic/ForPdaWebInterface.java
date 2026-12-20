@@ -262,7 +262,7 @@ public class ForPdaWebInterface {
 
                 LayoutInflater inflater = (LayoutInflater) getMainActivity().getSystemService(Context.LAYOUT_INFLATER_SERVICE);
                 assert inflater != null;
-                View view = inflater.inflate(R.layout.select_page_layout, null);
+                View view = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.select_page_layout);
 
                 assert view != null;
                 final ListView listView = view.findViewById(R.id.lstview);
@@ -273,7 +273,7 @@ public class ForPdaWebInterface {
                 listView.setAdapter(adapter);
 
                 final EditText txtNumberPage = view.findViewById(R.id.txtNumberPage);
-                txtNumberPage.setText(Integer.toString(getContext().getTopic().getCurrentPage()));
+                txtNumberPage.setText(String.format(java.util.Locale.ROOT, "%d", getContext().getTopic().getCurrentPage()));
                 txtNumberPage.addTextChangedListener(new TextWatcher() {
                     @Override
                     public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
@@ -310,7 +310,7 @@ public class ForPdaWebInterface {
                         return;
                     txtNumberPage.setTag(false);
                     try {
-                        txtNumberPage.setText(Integer.toString((int) l + 1));
+                        txtNumberPage.setText(String.format(java.util.Locale.ROOT, "%d", (int) l + 1));
                     } catch (Throwable ex) {
                         AppLog.e(getMainActivity(), ex);
                     } finally {

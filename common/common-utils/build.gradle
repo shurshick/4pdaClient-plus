@@ -29,7 +29,7 @@ android {
     productFlavors {
     }
     lintOptions {
-        disable 'RestrictedApi'
+
         checkReleaseBuilds false
     }
 }
@@ -37,12 +37,11 @@ android {
 dependencies {
     api project(':http')
     api project(':hosthelper')
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.2'
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
 
     testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test:runner:1.4.0'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.4.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 }
 repositories {
     mavenCentral()

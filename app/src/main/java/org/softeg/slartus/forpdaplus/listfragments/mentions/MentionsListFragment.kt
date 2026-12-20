@@ -91,14 +91,10 @@ class MentionsListFragment : WebViewFragment() {
         data: Intent?
     ) {
         if (resultCode == Activity.RESULT_OK && requestCode == FILECHOOSER_RESULTCODE) {
-            val attachFilePath = FileUtils.getRealPathFromURI(mainActivity, data!!.data!!)
-            val cssData = FileUtils.readFileText(attachFilePath)
+            val cssData = FileUtils.readFileText(mainActivity, data!!.data!!)
                 .replace("\\", "\\\\")
                 .replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
-            if (Build.VERSION.SDK_INT < 19)
-                bodyWebView.loadUrl("javascript:window['HtmlInParseLessContent']('$cssData');")
-            else
-                bodyWebView.evaluateJavascript(
+            bodyWebView.evaluateJavascript(
                     "window['HtmlInParseLessContent']('$cssData')"
                 ) { }
         }

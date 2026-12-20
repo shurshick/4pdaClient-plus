@@ -25,11 +25,11 @@ public class HelpTask extends AsyncTask<HelpTask.OnMethodListener, String, Boole
     }
 
 
-    private final MaterialDialog dialog;
-    private Context mContext;
+    private MaterialDialog dialog;
+    private final java.lang.ref.WeakReference<Context> contextRef;
 
     public HelpTask(Context context, String processMessage) {
-        mContext = context;
+        contextRef = new java.lang.ref.WeakReference<>(context);
 
         dialog = new MaterialDialog.Builder(context)
                 .progress(true,0)
@@ -40,7 +40,7 @@ public class HelpTask extends AsyncTask<HelpTask.OnMethodListener, String, Boole
 
     @Override
     protected void onProgressUpdate(String... progress) {
-        this.dialog.setContent(progress[0]);
+        if (dialog != null && dialog.isShowing()) dialog.setContent(progress[0]);
     }
 
     public void progressUpdate(String... progress) {
@@ -74,25 +74,32 @@ public class HelpTask extends AsyncTask<HelpTask.OnMethodListener, String, Boole
     }
 
     protected void onCancelled() {
-        Toast.makeText(mContext, mContext.getString(R.string.Canceled),
-                Toast.LENGTH_SHORT).show();
-        mContext = null;
+        if (dialog != null && dialog.isShowing()) dialog.dismiss();
+        dialog = null;
+        m_OnPostMethod = null;
+        Context context = contextRef.get();
+        if (context != null) Toast.makeText(context, R.string.Canceled, Toast.LENGTH_SHORT).show();
+        contextRef.clear();
     }
 
     public Exception ex;
 
 
     protected void onPostExecute(final Boolean success) {
-        if (this.dialog.isShowing()) {
-            this.dialog.dismiss();
-        }
+        if (dialog != null && dialog.isShowing()) dialog.dismiss();
+        dialog = null;
         Success = success;
+        Context context = contextRef.get();
         try {
-            m_OnPostMethod.onMethod(Result);
+            if (m_OnPostMethod != null && context != null &&
+                    (!(context instanceof android.app.Activity) || !((android.app.Activity) context).isDestroyed()))
+                m_OnPostMethod.onMethod(Result);
         } catch (Exception ex) {
-            AppLog.e(mContext, ex);
+            AppLog.e(context, ex);
+        } finally {
+            m_OnPostMethod = null;
+            contextRef.clear();
         }
-        mContext = null;
     }
 
 }

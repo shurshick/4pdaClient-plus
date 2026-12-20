@@ -237,7 +237,7 @@ public abstract class BaseLoaderListFragment extends BaseBrickFragment
                 setEmptyText(App.getContext().getString(R.string.no_data));
             }
         } catch (Throwable ex) {
-            android.util.Log.e("TAG", ex.toString());
+            timber.log.Timber.tag("TAG").e("%s", ex.toString());
         }
     }
 

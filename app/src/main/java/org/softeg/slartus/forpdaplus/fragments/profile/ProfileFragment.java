@@ -209,14 +209,10 @@ public class ProfileFragment extends WebViewFragment implements LoaderManager.Lo
     public void onActivityResult(int requestCode, int resultCode,
                                  Intent data) {
         if (resultCode == Activity.RESULT_OK && requestCode == FILECHOOSER_RESULTCODE) {
-            String attachFilePath = FileUtils.getRealPathFromURI(getMainActivity(), data.getData());
-            String cssData = FileUtils.readFileText(attachFilePath)
+            String cssData = FileUtils.readFileText(getMainActivity(), data.getData())
                     .replace("\\", "\\\\")
                     .replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
-            if (Build.VERSION.SDK_INT < 19)
-                m_WebView.loadUrl("javascript:window['HtmlInParseLessContent']('" + cssData + "');");
-            else
-                m_WebView.evaluateJavascript("window['HtmlInParseLessContent']('" + cssData + "')",
+            m_WebView.evaluateJavascript("window['HtmlInParseLessContent']('" + cssData + "')",
                         s -> {
 
                         }
@@ -425,11 +421,7 @@ public class ProfileFragment extends WebViewFragment implements LoaderManager.Lo
     }
 
     public void run(final Runnable runnable) {
-        if (Build.VERSION.SDK_INT < 17) {
-            runnable.run();
-        } else {
-            getMainActivity().runOnUiThread(runnable);
-        }
+        getMainActivity().runOnUiThread(runnable);
     }
 
     @SuppressWarnings("unused")

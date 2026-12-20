@@ -71,7 +71,7 @@ public class DeviceEdit {
         parentTag = tag;
         mContext = context;
         LayoutInflater inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        View mView = inflater.inflate(R.layout.device_edit, null);
+        View mView = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.device_edit);
 
         final long[] lastTimeStamp = {System.currentTimeMillis()};
 
@@ -101,7 +101,7 @@ public class DeviceEdit {
         });
 
         if(isEditDevice) {
-            new getInfo().execute();
+            new GetInfoTask(this).execute();
         }else {
             content.setVisibility(View.VISIBLE);
             loadingContent.setVisibility(View.GONE);
@@ -119,7 +119,7 @@ public class DeviceEdit {
                 if (System.currentTimeMillis() - lastTimeStamp[0] > 1000) {
                     if (s.length() > 1) {
                         requestText = autoComplete.getText().toString();
-                        if (!requestText.equals(deviceName)) new getDevices().execute();
+                        if (!requestText.equals(deviceName)) new GetDevicesTask(DeviceEdit.this, requestText).execute();
                         //Log.e("lel", requestText + " " + deviceName);
 
                         lastTimeStamp[0] = System.currentTimeMillis();
@@ -173,7 +173,7 @@ public class DeviceEdit {
                         if (deviceId.equals("")) {
                             Toast.makeText(mContext, "Введите название устройства", Toast.LENGTH_SHORT).show();
                         } else {
-                            new editDeviceTask().execute();
+                            new EditDeviceTask(DeviceEdit.this).execute();
                             dialog.dismiss();
                         }
                     }
@@ -183,134 +183,181 @@ public class DeviceEdit {
     }
 
 
-    public class getDevices extends AsyncTask<String, Void, Void> {
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
-            loadingResult.setVisibility(View.VISIBLE);
-            autoComplete.dismissDropDown();
-        }
-
-        @Override
-        protected Void doInBackground(String... params) {
-            try {
-                Matcher m = Pattern.compile("(\\d+)\\|\\|(.*)(\\n|$)")
-                        .matcher(Client.getInstance().performGet("https://"+ App.Host+"/forum/index.php?act=profile-xhr&action=dev-autocomplete&q=" + requestText.replace(" ", "+") + "&limit=150").getResponseBody());
-                deviceIds.clear();
-                deviceNames.clear();
-                while (m.find()) {
-                    deviceIds.add(m.group(1));
-                    deviceNames.add(m.group(2));
-                }
-            } catch (Exception e) {}
-            return null;
-        }
-
-        // can use UI thread here
-
-
-
-        @Override
-        protected void onPostExecute(Void aVoid) {
-            super.onPostExecute(aVoid);
-            autoCompleteAdapter = new ArrayAdapter<String>(mContext, android.R.layout.simple_dropdown_item_1line, deviceNames);
-
-            autoComplete.setAdapter(autoCompleteAdapter);
-            autoComplete.showDropDown();
-            loadingResult.setVisibility(View.INVISIBLE);
-        }
-
+    private static boolean isActive(Context context) {
+        return context instanceof Activity && !((Activity) context).isFinishing() &&
+                !((Activity) context).isDestroyed();
     }
-    public class getInfo extends AsyncTask<String, Void, Void> {
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
 
+    private static class GetDevicesTask extends AsyncTask<Void, Void, Exception> {
+        private final java.lang.ref.WeakReference<DeviceEdit> ownerRef;
+        private final String query;
+        private final ArrayList<String> ids = new ArrayList<>();
+        private final ArrayList<String> names = new ArrayList<>();
+
+        GetDevicesTask(DeviceEdit owner, String query) {
+            ownerRef = new java.lang.ref.WeakReference<>(owner);
+            this.query = query;
         }
 
         @Override
-        protected Void doInBackground(String... params) {
+        protected void onPreExecute() {
+            DeviceEdit owner = ownerRef.get();
+            if (owner == null || !isActive(owner.mContext)) { cancel(false); return; }
+            owner.loadingResult.setVisibility(View.VISIBLE);
+            owner.autoComplete.dismissDropDown();
+        }
+
+        @Override
+        protected Exception doInBackground(Void... params) {
+            try {
+                String url = "https://" + App.Host + "/forum/index.php?act=profile-xhr&action=dev-autocomplete&q=" +
+                        android.net.Uri.encode(query) + "&limit=150";
+                Matcher matcher = Pattern.compile("(\\d+)\\|\\|(.*)(\\n|$)")
+                        .matcher(Client.getInstance().performGet(url).getResponseBody());
+                while (matcher.find()) {
+                    ids.add(matcher.group(1));
+                    names.add(matcher.group(2));
+                }
+                return null;
+            } catch (Exception ex) {
+                return ex;
+            }
+        }
+
+        @Override
+        protected void onPostExecute(Exception error) {
+            DeviceEdit owner = ownerRef.get();
+            if (owner == null || !isActive(owner.mContext) || !owner.autoComplete.isAttachedToWindow()) return;
+            if (!query.equals(owner.requestText)) return;
+            owner.loadingResult.setVisibility(View.INVISIBLE);
+            if (error != null) {
+                AppLog.e(owner.mContext, error);
+                return;
+            }
+            owner.deviceIds.clear();
+            owner.deviceIds.addAll(ids);
+            owner.deviceNames.clear();
+            owner.deviceNames.addAll(names);
+            owner.autoCompleteAdapter = new ArrayAdapter<>(owner.mContext, android.R.layout.simple_dropdown_item_1line, owner.deviceNames);
+            owner.autoComplete.setAdapter(owner.autoCompleteAdapter);
+            owner.autoComplete.showDropDown();
+        }
+    }
+
+    private static class GetInfoTask extends AsyncTask<Void, Void, Exception> {
+        private final java.lang.ref.WeakReference<DeviceEdit> ownerRef;
+        private final String url;
+        private String mdId = "0";
+        private String accessoriesText = "";
+        private String deviceId = "";
+        private int deviceStatus = 1;
+        private String deviceName = "";
+
+        GetInfoTask(DeviceEdit owner) {
+            ownerRef = new java.lang.ref.WeakReference<>(owner);
+            url = owner.url;
+        }
+
+        @Override
+        protected Exception doInBackground(Void... params) {
             try {
                 String result = Client.getInstance().performGet(url).getResponseBody();
-
-                Matcher m = Pattern.compile("md_id_(\\d+)").matcher(result);
-                if(m.find())
-                    mdId = m.group(1);
-                else
-                    mdId = "0";
-
-                m = Pattern.compile("<text.*>(.*)<[\\S\\s]*getDev\\((\\d+)").matcher(result);
-                if(m.find()){
-                    accessoriesText = m.group(1);
-                    deviceId = m.group(2);
-
-                    m = Pattern.compile("value=\"(\\d)\" selected").matcher(result);
-                    if(m.find()) {
-                        deviceStatus = Integer.valueOf(m.group(1));
-                    }
-
-                    result = Client.getInstance().performGet("https://"+ App.Host+"forum/index.php?act=profile-xhr&action=dev-id-mod&dev_id=" + deviceId + "&dev_mod=").getResponseBody();
-                    m = Pattern.compile("\\d+\\|\\|(.*)").matcher(result);
-                    if (m.find()) deviceName = m.group(1);
+                Matcher matcher = Pattern.compile("md_id_(\\d+)").matcher(result);
+                if (matcher.find()) mdId = matcher.group(1);
+                matcher = Pattern.compile("<text.*>(.*)<[\\S\\s]*getDev\\((\\d+)").matcher(result);
+                if (matcher.find()) {
+                    accessoriesText = matcher.group(1);
+                    deviceId = matcher.group(2);
+                    matcher = Pattern.compile("value=\"(\\d)\" selected").matcher(result);
+                    if (matcher.find()) deviceStatus = Integer.parseInt(matcher.group(1));
+                    result = Client.getInstance().performGet("https://" + App.Host +
+                            "/forum/index.php?act=profile-xhr&action=dev-id-mod&dev_id=" + deviceId + "&dev_mod=").getResponseBody();
+                    matcher = Pattern.compile("\\d+\\|\\|(.*)").matcher(result);
+                    if (matcher.find()) deviceName = matcher.group(1);
                 }
-            } catch (Exception e) {
-                AppLog.e(mContext, e);
-            }
-            return null;
+                return null;
+            } catch (Exception ex) { return ex; }
         }
 
         @Override
-        protected void onPostExecute(Void aVoid) {
-            super.onPostExecute(aVoid);
-            autoComplete.setText(deviceName);
-            accessories.setText(accessoriesText);
-            spinner.setSelection(deviceStatus);
-            content.setVisibility(View.VISIBLE);
-            loadingContent.setVisibility(View.GONE);
+        protected void onPostExecute(Exception error) {
+            DeviceEdit owner = ownerRef.get();
+            if (owner == null || !isActive(owner.mContext) || !owner.autoComplete.isAttachedToWindow()) return;
+            owner.loadingContent.setVisibility(View.GONE);
+            if (error != null) {
+                AppLog.e(owner.mContext, error);
+                return;
+            }
+            owner.mdId = mdId;
+            owner.accessoriesText = accessoriesText;
+            owner.deviceId = deviceId;
+            owner.deviceStatus = deviceStatus;
+            owner.deviceName = deviceName;
+            owner.autoComplete.setText(deviceName);
+            owner.accessories.setText(accessoriesText);
+            owner.spinner.setSelection(deviceStatus);
+            owner.content.setVisibility(View.VISIBLE);
         }
     }
 
-    public class editDeviceTask extends AsyncTask<String, Void, Void> {
-        Map<String, String> additionalHeaders = new HashMap<String, String>();
-        MaterialDialog dialog;
+    private static class EditDeviceTask extends AsyncTask<Void, Void, Exception> {
+        private final java.lang.ref.WeakReference<MainActivity> activityRef;
+        private final String parentTag;
+        private final Map<String, String> additionalHeaders = new HashMap<>();
+        private MaterialDialog dialog;
+
+        EditDeviceTask(DeviceEdit owner) {
+            activityRef = new java.lang.ref.WeakReference<>((MainActivity) owner.mContext);
+            parentTag = owner.parentTag;
+            additionalHeaders.put("auth_key", Client.getInstance().getAuthKey());
+            additionalHeaders.put("md_id", owner.mdId);
+            additionalHeaders.put("dev_id", owner.deviceId);
+            additionalHeaders.put("dev_mod", "");
+            additionalHeaders.put("accessories", owner.accessories.getText().toString());
+            additionalHeaders.put("status", String.valueOf(owner.spinner.getSelectedItemPosition()));
+            additionalHeaders.put("dochange", owner.isEditDevice
+                    ? "%C8%E7%EC%E5%ED%E8%F2%FC+%F3%F1%F2%F0%EE%E9%F1%F2%E2%EE"
+                    : "%C4%EE%E1%E0%E2%E8%F2%FC+%F3%F1%F2%F0%EE%E9%F1%F2%E2%EE");
+        }
+
         @Override
         protected void onPreExecute() {
-            super.onPreExecute();
-            additionalHeaders.put("auth_key", Client.getInstance().getAuthKey());
-            additionalHeaders.put("md_id", mdId);
-            additionalHeaders.put("dev_id", deviceId);
-            additionalHeaders.put("dev_mod", "");
-            additionalHeaders.put("accessories", accessories.getText().toString());
-            additionalHeaders.put("status", spinner.getSelectedItemPosition()+"");
-            if(isEditDevice)
-                additionalHeaders.put("dochange", "%C8%E7%EC%E5%ED%E8%F2%FC+%F3%F1%F2%F0%EE%E9%F1%F2%E2%EE");
-            else
-                additionalHeaders.put("dochange", "%C4%EE%E1%E0%E2%E8%F2%FC+%F3%F1%F2%F0%EE%E9%F1%F2%E2%EE");
-            dialog = new MaterialDialog.Builder(mContext)
-                    .progress(true, 0)
-                    .content("Отправка данных")
-                    .build();
+            MainActivity activity = activityRef.get();
+            if (!isActive(activity)) { cancel(false); return; }
+            dialog = new MaterialDialog.Builder(activity).progress(true, 0).content("Отправка данных").build();
             dialog.show();
         }
 
         @Override
-        protected Void doInBackground(String... params) {
+        protected Exception doInBackground(Void... params) {
             try {
-                Client.getInstance().performPost("https://"+ App.Host+"/forum/index.php?act=profile-xhr&action=device", additionalHeaders);
-            } catch (Exception e) {
-                AppLog.e(mContext, e);
-            }
-            return null;
+                ru.slartus.http.AppResponse response = Client.getInstance().performPost("https://" + App.Host +
+                        "/forum/index.php?act=profile-xhr&action=device", additionalHeaders);
+                if (response.getCode() < 200 || response.getCode() >= 300)
+                    throw new java.io.IOException("HTTP " + response.getCode());
+                return null;
+            } catch (Exception ex) { return ex; }
         }
 
         @Override
-        protected void onPostExecute(Void aVoid) {
-            super.onPostExecute(aVoid);
-            dialog.dismiss();
-            Toast.makeText(mContext,"Данные отправлены",Toast.LENGTH_SHORT).show();
-            ((ProfileFragment)((MainActivity)mContext)
-                    .getSupportFragmentManager()
-                    .findFragmentByTag(parentTag)).startLoadData();
+        protected void onPostExecute(Exception error) {
+            if (dialog != null && dialog.isShowing()) dialog.dismiss();
+            dialog = null;
+            MainActivity activity = activityRef.get();
+            if (!isActive(activity)) return;
+            if (error != null) {
+                AppLog.e(activity, error);
+                return;
+            }
+            Toast.makeText(activity, "Данные отправлены", Toast.LENGTH_SHORT).show();
+            androidx.fragment.app.Fragment fragment = activity.getSupportFragmentManager().findFragmentByTag(parentTag);
+            if (fragment instanceof ProfileFragment) ((ProfileFragment) fragment).startLoadData();
+        }
+
+        @Override
+        protected void onCancelled() {
+            if (dialog != null && dialog.isShowing()) dialog.dismiss();
+            dialog = null;
         }
     }
 }

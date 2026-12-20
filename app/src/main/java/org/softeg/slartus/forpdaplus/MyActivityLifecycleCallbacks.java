@@ -50,7 +50,7 @@ public final class MyActivityLifecycleCallbacks implements Application.ActivityL
                 if (activity == null)
                     continue;
 
-                if (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())
+                if (activity.isDestroyed())
                     continue;
 
                 if (activity.isFinishing())
@@ -58,7 +58,7 @@ public final class MyActivityLifecycleCallbacks implements Application.ActivityL
 
                 entry.getValue().finish();
             } catch (Throwable ex) {
-                Log.e("", "finishActivities:" + ex);
+                timber.log.Timber.tag("").e("finishActivities: %s", ex.toString());
             }
         }
     }

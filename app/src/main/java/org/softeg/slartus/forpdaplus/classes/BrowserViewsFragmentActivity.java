@@ -87,19 +87,19 @@ public abstract class BrowserViewsFragmentActivity extends AppCompatActivity imp
     }
 
     public void showFontSizeDialog() {
-        View v = getLayoutInflater().inflate(R.layout.font_size_dialog, null);
+        View v = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(getLayoutInflater(), R.layout.font_size_dialog);
 
         assert v != null;
         final SeekBar seekBar = v.findViewById(R.id.value_seekbar);
         seekBar.setProgress(Preferences.getFontSize(Prefix()) - 1);
         final TextView textView = v.findViewById(R.id.value_textview);
-        textView.setText((seekBar.getProgress() + 1) + "");
+        textView.setText(String.format(java.util.Locale.getDefault(), "%d", seekBar.getProgress() + 1));
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int i, boolean b) {
                 getWebView().getSettings().setDefaultFontSize(i + 1);
-                textView.setText((i + 1) + "");
+                textView.setText(String.format(java.util.Locale.getDefault(), "%d", i + 1));
             }
 
             @Override

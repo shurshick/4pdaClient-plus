@@ -110,6 +110,8 @@ public class PullBackLayout extends FrameLayout {
         }
     }
 
+    // This override handles page swipes/drags; child views own click actions.
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(@NonNull MotionEvent event) {
         try {

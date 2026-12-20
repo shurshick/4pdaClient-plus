@@ -12,7 +12,7 @@ android {
     namespace "org.softeg.slartus.forpdaplus"
     compileSdkVersion rootProject.compileSdkVersion
 
-    def appVersionCode = 685
+    def appVersionCode = 687
     // именование версий:
     // первое число не трогаем никогда. только если весь клиент переписали, но тогда это другой репозиторий
     // второе число только при серьезных изменениях, затрагивающих интерфейс или архитектуру
@@ -22,7 +22,7 @@ android {
     // после фикса в релизе мержим в мастер.
     // мастер - рабочая ветка для следуюшего релиза
 
-    def appVersionName = "3.6.8"
+    def appVersionName = "3.6.9"
 
     defaultConfig {
         applicationId 'io.github.shurshick.forpda'
@@ -34,6 +34,9 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled true
         resConfigs "en", "ru"
+    }
+    bundle {
+        language { enableSplit = false }
     }
     buildTypes {
         release {
@@ -86,7 +89,7 @@ android {
         beta {
             buildConfigField "String", "target", "\"beta\""
             applicationId 'io.github.shurshick.forpda.beta'
-            versionCode 686// у беты свой номер, чтобы не инкрементить релизный
+            versionCode 688// у беты свой номер, чтобы не инкрементить релизный
             versionName "${appVersionName}beta" //beta - С МАЛЕНЬКОЙ БУКВЫ ПЛЗ.))
             signingConfig defaultSigningVariable
             dimension "wtf"
@@ -114,7 +117,7 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
     lintOptions {
-        disable 'RestrictedApi'
+
         checkReleaseBuilds false
     }
     packagingOptions {
@@ -158,7 +161,7 @@ dependencies {
 
     implementation "androidx.appcompat:appcompat:$rootProject.appcompat"
     implementation 'androidx.cardview:cardview:1.0.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.2'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
 
     implementation "androidx.core:core-ktx:$rootProject.coreCtx"
     implementation "androidx.fragment:fragment-ktx:$rootProject.fragmentCtx"
@@ -166,9 +169,9 @@ dependencies {
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$rootProject.lifecycle"
     implementation "androidx.lifecycle:lifecycle-runtime-ktx:$rootProject.lifecycle"
     implementation 'androidx.multidex:multidex:2.0.1'
-    implementation 'androidx.navigation:navigation-fragment-ktx:2.3.5'
-    implementation 'androidx.navigation:navigation-ui-ktx:2.3.5'
-    implementation "androidx.preference:preference-ktx:1.1.1"
+    implementation 'androidx.navigation:navigation-fragment-ktx:2.8.9'
+    implementation 'androidx.navigation:navigation-ui-ktx:2.8.9'
+    implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation "androidx.recyclerview:recyclerview:$rootProject.recyclerview"
 
     implementation "com.google.android.material:material:$rootProject.material"
@@ -187,7 +190,7 @@ dependencies {
 
     implementation "com.google.code.gson:gson:$rootProject.gson"
     api "com.squareup.okhttp3:okhttp:$rootProject.okhttp3"
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
+
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$rootProject.coroutines"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$rootProject.coroutines"
     implementation 'io.github.pilgr:paperdb:2.7.2'
@@ -205,8 +208,8 @@ dependencies {
     // implementation 'com.gu.android:toolargetool:0.3.0' логирование saveinstancestate
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.14.1'
-    androidTestImplementation 'androidx.test:runner:1.4.0'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.4.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
     // leak-canary https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/
     debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.7'
 }

@@ -374,16 +374,16 @@ public class IntentActivity extends MainActivity implements BricksListDialogFrag
 
         if (HostHelperKt.is4pdaHost(url) & !url.contains("http://") & !url.contains("https://"))
             url = "https://" + url;
-        Uri uri = Uri.parse(url.toLowerCase());
+        Uri uri = Uri.parse(url.toLowerCase(java.util.Locale.ROOT));
 
 
         if (uri.getHost() != null && (HostHelperKt.is4pdaHost(uri.getHost())
-                || uri.getHost().toLowerCase().contains("ggpht.com")
-                || uri.getHost().toLowerCase().contains("googleusercontent.com")
-                || uri.getHost().toLowerCase().contains("windowsphone.com")
-                || uri.getHost().toLowerCase().contains("cs3-2.4pda.to")
-                || uri.getHost().toLowerCase().contains("mzstatic.com")
-                || uri.getHost().toLowerCase().contains("savepice.ru"))) {
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("ggpht.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("googleusercontent.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("windowsphone.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("cs3-2.4pda.to")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("mzstatic.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("savepice.ru"))) {
             if (isTheme(uri)) {
                 showTopic(url);
                 return true;
@@ -591,12 +591,12 @@ public class IntentActivity extends MainActivity implements BricksListDialogFrag
 
     public static boolean tryShowFile(final Activity activity, final Uri uri, final Boolean finish) {
         if (uri.getHost() != null && !(HostHelperKt.is4pdaHost(uri.getHost())
-                || uri.getHost().toLowerCase().contains("ggpht.com")
-                || uri.getHost().toLowerCase().contains("googleusercontent.com")
-                || uri.getHost().toLowerCase().contains("windowsphone.com")
-                || uri.getHost().toLowerCase().contains("cs3-2.4pda.to")
-                || uri.getHost().toLowerCase().contains("mzstatic.com")
-                || uri.getHost().toLowerCase().contains("savepice.ru")))
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("ggpht.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("googleusercontent.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("windowsphone.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("cs3-2.4pda.to")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("mzstatic.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("savepice.ru")))
             return false;
         boolean isFile = PatternExtensions.compile("https?://" + App.Host + "/forum/dl/post/\\d+/[^\"]*")
                 .matcher(uri.toString()).find() ||
@@ -622,10 +622,10 @@ public class IntentActivity extends MainActivity implements BricksListDialogFrag
             return true;
         }
         if (imagePattern.matcher(uri.toString()).find()
-                || (uri.getHost().toLowerCase().contains("ggpht.com")
-                || uri.getHost().toLowerCase().contains("googleusercontent.com")
-                || uri.getHost().toLowerCase().contains("windowsphone.com")
-                || uri.getHost().toLowerCase().contains("savepice.ru"))) {
+                || (uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("ggpht.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("googleusercontent.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("windowsphone.com")
+                || uri.getHost().toLowerCase(java.util.Locale.ROOT).contains("savepice.ru"))) {
 //            showImage(activity, uri.toString());
             showImage(activity, uri.toString());
             if (finish)
@@ -645,7 +645,7 @@ public class IntentActivity extends MainActivity implements BricksListDialogFrag
 
         if (Preferences.Files.isConfirmDownload()) {
             LayoutInflater inflater = (LayoutInflater) activity.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-            View view = inflater.inflate(R.layout.send_post_confirm_dialog, null);
+            View view = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.send_post_confirm_dialog);
             assert view != null;
             final CheckBox checkBox = view.findViewById(R.id.chkConfirmationSend);
             final TextView message = view.findViewById(R.id.textView);

@@ -117,7 +117,7 @@ class AttachesTask internal constructor(
 
             if (ex != null) {
                 ex!!.printStackTrace()
-                Log.e("TEST", "Error " + ex!!.message)
+                timber.log.Timber.tag("TEST").e("%s%s", "Error ", ex!!.message)
                 AppLog.e(qmsChatFragment.get()?.context ?: App.getInstance(), ex)
             } else
                 Toast.makeText(
@@ -129,7 +129,6 @@ class AttachesTask internal constructor(
         }
     }
 
-    @TargetApi(Build.VERSION_CODES.HONEYCOMB)
     override fun onCancelled(success: Boolean?) {
         super.onCancelled(success)
         if (success!! || isCancelled && attaches.size > 0) {

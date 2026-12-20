@@ -15,7 +15,7 @@ import java.util.Date;
  */
 public class ExtPreferences {
 
-    private static final SimpleDateFormat s_DateTimeFormat = new SimpleDateFormat("yyyy.MM.dd HH:mm:ss");
+    private static final SimpleDateFormat s_DateTimeFormat = new SimpleDateFormat("yyyy.MM.dd HH:mm:ss", java.util.Locale.ROOT);
 
     public static Date getDateTime(SharedPreferences prefs, String key, Date defValue) {
         try {

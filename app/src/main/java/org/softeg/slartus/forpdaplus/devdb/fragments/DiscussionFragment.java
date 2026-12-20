@@ -53,7 +53,6 @@ public class DiscussionFragment extends BaseDevDbFragment implements FLifecycleU
             DiscussionAdapter mAdapter = new DiscussionAdapter(getActivity(), mModelList);
             mRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
             mRecyclerView.setAdapter(mAdapter);
-            mAdapter.notifyDataSetChanged();
         } else {
             /*CardView cardView = (CardView) view.findViewById(R.id.dev_db_error_message_con);
             cardView.setVisibility(View.VISIBLE);*/

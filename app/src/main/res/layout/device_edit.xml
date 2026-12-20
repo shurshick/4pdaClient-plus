@@ -20,7 +20,7 @@
                 android:singleLine="true"
                 android:dropDownHeight="wrap_content"
                 android:imeOptions="actionGo"
-                android:hint="Устройство"
+                android:hint="@string/device_label"
                 android:id="@+id/autoComplete"
                 android:layout_gravity="center_horizontal" />
 
@@ -31,7 +31,6 @@
                 android:indeterminate="true"
                 android:visibility="gone"
                 android:layout_alignParentTop="true"
-                android:layout_alignParentRight="true"
                 android:layout_alignParentEnd="true" />
         </RelativeLayout>
 
@@ -39,8 +38,10 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:id="@+id/accessories"
-            android:hint="Аксессуары"
-            android:layout_gravity="center_horizontal" />
+            android:hint="@string/accessories_label"
+            android:layout_gravity="center_horizontal"
+            android:inputType="text"
+            android:importantForAutofill="no" />
 
         <Spinner
             android:layout_width="match_parent"

@@ -20,7 +20,7 @@ public class ClientPreferences {
 
         public static void setSound(Context context, Uri soundUri) {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            prefs.edit().putString("notifiers.service.sound", soundUri != null ? soundUri.toString() : null).commit();
+            prefs.edit().putString("notifiers.service.sound", soundUri != null ? soundUri.toString() : null).apply();
         }
 
         public static Uri getSound(Context context) {

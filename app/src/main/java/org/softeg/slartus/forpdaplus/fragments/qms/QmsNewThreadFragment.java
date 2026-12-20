@@ -144,7 +144,7 @@ public class QmsNewThreadFragment extends GeneralFragment {
         } else if (!TextUtils.isEmpty(m_Id)) {
             setTitle(getString(R.string.qms_title_new_thread));
             TabsManager.getInstance().getTabByTag(getTag()).setTitle(getString(R.string.qms_title_new_thread));
-            new GetUserTask(m_Id).execute();
+            loadUserNick(m_Id);
         } else {
             setTitle(getString(R.string.qms_title_new_thread));
             TabsManager.getInstance().getTabByTag(getTag()).setTitle(getString(R.string.qms_title_new_thread));
@@ -173,6 +173,29 @@ public class QmsNewThreadFragment extends GeneralFragment {
         super.onSaveInstanceState(outState);
     }
 
+    private GetUserTask getUserTask;
+    private SendTask sendTask;
+
+    private void loadUserNick(String userId) {
+        if (getUserTask != null) getUserTask.cancel(false);
+        getUserTask = new GetUserTask(this, userId);
+        getUserTask.execute();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (getUserTask != null) {
+            getUserTask.cancel(false);
+            getUserTask = null;
+        }
+        if (sendTask != null) {
+            sendTask.closeDialog();
+            sendTask.cancel(false);
+            sendTask = null;
+        }
+        super.onDestroyView();
+    }
+
     private void send() {
         m_Nick = username.getText().toString();
         String theme = title.getText().toString();
@@ -192,7 +215,9 @@ public class QmsNewThreadFragment extends GeneralFragment {
             toast.show();
             return;
         }
-        new SendTask(getMainActivity(), m_Id, m_Nick, theme, post).execute();
+        if (sendTask != null && sendTask.getStatus() != AsyncTask.Status.FINISHED) return;
+        sendTask = new SendTask(this, getMainActivity(), m_Id, m_Nick, theme, post);
+        sendTask.execute();
     }
 
     @Override
@@ -205,11 +230,14 @@ public class QmsNewThreadFragment extends GeneralFragment {
         return true;
     }
 
-    private class GetUserTask extends AsyncTask<String, Void, Boolean> {
+    private static class GetUserTask extends AsyncTask<String, Void, Boolean> {
+        private final java.lang.ref.WeakReference<QmsNewThreadFragment> ownerRef;
+
         private final String userId;
         private String userNick;
 
-        public GetUserTask(String userId) {
+        public GetUserTask(QmsNewThreadFragment fragment, String userId) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
             this.userId = userId;
         }
 
@@ -225,39 +253,45 @@ public class QmsNewThreadFragment extends GeneralFragment {
         }
 
         protected void onPreExecute() {
-            username.setVisibility(View.GONE);
-            Toast.makeText(getContext(), R.string.getting_user_nick, Toast.LENGTH_SHORT).show();
+            QmsNewThreadFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
+            fragment.username.setVisibility(View.GONE);
+            Toast.makeText(fragment.getContext(), R.string.getting_user_nick, Toast.LENGTH_SHORT).show();
             //setSupportProgressBarIndeterminateVisibility(true);
         }
 
         private Exception ex;
 
         protected void onPostExecute(final Boolean success) {
+            QmsNewThreadFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
             //setSupportProgressBarIndeterminateVisibility(false);
             if (success && !TextUtils.isEmpty(userNick)) {
-                m_Nick = userNick;
-                Toast.makeText(getContext(), App.getContext().getString(R.string.nick_received) + ": " + m_Nick, Toast.LENGTH_SHORT).show();
-                username.setText(m_Nick);
-                username.setVisibility(View.GONE);
-                setTitle(m_Nick + ":" + App.getContext().getString(R.string.qms_title_new_thread));
-                TabsManager.getInstance().getTabByTag(getTag()).setTitle(m_Nick + ":" + App.getContext().getString(R.string.qms_title_new_thread));
-                getMainActivity().notifyTabAdapter();
+                fragment.m_Nick = userNick;
+                Toast.makeText(fragment.getContext(), App.getContext().getString(R.string.nick_received) + ": " + fragment.m_Nick, Toast.LENGTH_SHORT).show();
+                fragment.username.setText(fragment.m_Nick);
+                fragment.username.setVisibility(View.GONE);
+                fragment.setTitle(fragment.m_Nick + ":" + App.getContext().getString(R.string.qms_title_new_thread));
+                TabsManager.getInstance().getTabByTag(fragment.getTag()).setTitle(fragment.m_Nick + ":" + App.getContext().getString(R.string.qms_title_new_thread));
+                fragment.getMainActivity().notifyTabAdapter();
             } else {
-                username.setVisibility(View.VISIBLE);
+                fragment.username.setVisibility(View.VISIBLE);
                 if (ex != null)
-                    AppLog.e(getMainActivity(), ex, () -> new GetUserTask(userId).execute());
+                    AppLog.e(fragment.getMainActivity(), ex, () -> fragment.loadUserNick(userId));
                 else if (TextUtils.isEmpty(userNick))
-                    Toast.makeText(getMainActivity(), R.string.error_getting_nick,
+                    Toast.makeText(fragment.getMainActivity(), R.string.error_getting_nick,
                             Toast.LENGTH_SHORT).show();
                 else
-                    Toast.makeText(getMainActivity(), R.string.unknown_error,
+                    Toast.makeText(fragment.getMainActivity(), R.string.unknown_error,
                             Toast.LENGTH_SHORT).show();
             }
         }
     }
 
-    private class SendTask extends AsyncTask<String, Void, Boolean> {
-        private final MaterialDialog dialog;
+    private static class SendTask extends AsyncTask<String, Void, Boolean> {
+        private final java.lang.ref.WeakReference<QmsNewThreadFragment> ownerRef;
+
+        private MaterialDialog dialog;
         public String m_ChatBody;
         private final String userId;
         private final String userNick;
@@ -265,7 +299,8 @@ public class QmsNewThreadFragment extends GeneralFragment {
         private final String body;
 
 
-        public SendTask(Context context, String userId, String userNick, String title, String body) {
+        public SendTask(QmsNewThreadFragment fragment, Context context, String userId, String userNick, String title, String body) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
             this.userId = userId;
             this.userNick = userNick;
             this.title = title;
@@ -294,26 +329,27 @@ public class QmsNewThreadFragment extends GeneralFragment {
         }
 
         protected void onPreExecute() {
+            QmsNewThreadFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
             this.dialog.show();
         }
 
         private Exception ex;
 
         protected void onPostExecute(final Boolean success) {
-            if (this.dialog.isShowing()) {
-                this.dialog.dismiss();
-            }
-
+            closeDialog();
+            QmsNewThreadFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
             if (success) {
-                getMainActivity().tryRemoveTab(getTag());
+                fragment.getMainActivity().tryRemoveTab(fragment.getTag());
                 String userId = outParams.get("mid");
                 String tId = outParams.get("t");
                 if (TextUtils.isEmpty(userId)) {
-                    Toast.makeText(getActivity(), "Идентификатор пользователя не найден", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(fragment.getActivity(), "Идентификатор пользователя не найден", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 if (TextUtils.isEmpty(tId)) {
-                    Toast.makeText(getActivity(), "Идентификатор темы не найден", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(fragment.getActivity(), "Идентификатор темы не найден", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
@@ -321,11 +357,21 @@ public class QmsNewThreadFragment extends GeneralFragment {
                         tId, outParams.get("title"), m_ChatBody);
             } else {
                 if (ex != null)
-                    AppLog.e(getMainActivity(), ex);
+                    AppLog.e(fragment.getMainActivity(), ex);
                 else
-                    Toast.makeText(getMainActivity(), R.string.unknown_error,
+                    Toast.makeText(fragment.getMainActivity(), R.string.unknown_error,
                             Toast.LENGTH_SHORT).show();
             }
+        }
+
+        void closeDialog() {
+            if (dialog != null && dialog.isShowing()) dialog.dismiss();
+            dialog = null;
+        }
+
+        @Override
+        protected void onCancelled() {
+            closeDialog();
         }
     }
 

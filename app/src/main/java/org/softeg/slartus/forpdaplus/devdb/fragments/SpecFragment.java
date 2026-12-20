@@ -106,7 +106,7 @@ public class SpecFragment extends BaseDevDbFragment implements FLifecycleUtil {
         if(data.getPrice()!=null){
             TextView priceTV = view.findViewById(R.id.price);
             priceTV.setVisibility(View.VISIBLE);
-            priceTV.setText(data.getPrice()+" Р");
+            priceTV.setText(getString(R.string.price_rubles, data.getPrice()));
         }
 
 

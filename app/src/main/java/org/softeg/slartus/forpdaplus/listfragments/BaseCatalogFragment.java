@@ -65,7 +65,7 @@ public abstract class BaseCatalogFragment extends BaseTaskListFragment {
     protected Task createTask(Boolean isRefresh) {
         if (isRefresh)
             m_LoadingCatalogItem = m_CurrentCatalogItem == null ? null : m_CurrentCatalogItem.clone();
-        return new CatalogTask(isRefresh, m_LoadingCatalogItem);
+        return new CatalogTask(this, isRefresh, m_LoadingCatalogItem);
     }
 
     @Override
@@ -129,19 +129,20 @@ public abstract class BaseCatalogFragment extends BaseTaskListFragment {
 
     protected abstract boolean inBackground(boolean isRefresh, ICatalogItem catalogItem) throws Throwable;
 
-    public class CatalogTask extends Task {
+    public static class CatalogTask extends Task {
 
         private final ICatalogItem mCatalogItem;
 
-        public CatalogTask(Boolean refresh, ICatalogItem catalogItem) {
-            super(refresh);
+        public CatalogTask(BaseCatalogFragment fragment, Boolean refresh, ICatalogItem catalogItem) {
+            super(fragment, refresh);
             mCatalogItem = catalogItem;
         }
 
         @Override
         protected Boolean doInBackground(Boolean[] p1) {
             try {
-                return inBackground(mRefresh, mCatalogItem);
+                BaseCatalogFragment fragment = (BaseCatalogFragment) owner.get();
+                return fragment != null && !isCancelled() && fragment.inBackground(mRefresh, mCatalogItem);
             } catch (Throwable e) {
                 mEx = e;
             }

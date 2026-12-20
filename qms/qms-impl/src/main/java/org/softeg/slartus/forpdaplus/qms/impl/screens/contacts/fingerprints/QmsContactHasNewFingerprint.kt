@@ -84,7 +84,7 @@ class QmsContactHasNewViewHolder(
                 }
             }
             nickTextView.text = item.nick
-            newMessagesCountTextView.text = item.newMessagesCount.toString()
+            newMessagesCountTextView.text = String.format(java.util.Locale.getDefault(), "%d", item.newMessagesCount)
         }
     }
 }

@@ -12,5 +12,7 @@
         android:layout_alignParentTop="true"
         android:singleLine="true"
         android:scrollHorizontally="true"
-        android:hint="@string/search_input_hint" />
+        android:hint="@string/search_input_hint"
+        android:inputType="text"
+        android:importantForAutofill="no" />
 </RelativeLayout>

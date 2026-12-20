@@ -55,7 +55,6 @@ public class AdvWebView extends WebView {
         init();
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     public AdvWebView(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
         init();
@@ -64,10 +63,8 @@ public class AdvWebView extends WebView {
     @SuppressLint("SetJavaScriptEnabled")
     private void init() {
         // gd = new GestureDetector(context, sogl);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // Allow compatible image loading for existing forum posts.
-            getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        }
+        // Allow compatible image loading for existing forum posts.
+        getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         getSettings().setJavaScriptEnabled(true);
 
         getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
@@ -79,8 +76,7 @@ public class AdvWebView extends WebView {
         getSettings().setAllowFileAccessFromFileURLs(false);
         getSettings().setAllowUniversalAccessFromFileURLs(false);
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR2)
-            getSettings().setPluginState(WebSettings.PluginState.ON);// для воспроизведения видео
+        // для воспроизведения видео
 
 
         if (Preferences.System.isShowWebViewScroll()) {
@@ -190,6 +186,7 @@ public class AdvWebView extends WebView {
             if (mOnScrollChangedCallback == null) return b;
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN: {
+                    startClickTime = 0;
                     m_MotionDown = new Point((int) event.getX(), (int) event.getY());
                     m_InTouch = true;
                     final WebView.HitTestResult hitTestResult = getHitTestResult();
@@ -207,8 +204,8 @@ public class AdvWebView extends WebView {
                 case MotionEvent.ACTION_UP: {
                     m_InTouch = false;
                     long clickDuration = Calendar.getInstance().getTimeInMillis() - startClickTime;
-                    if (clickDuration < MAX_CLICK_DURATION && m_MotionDown != null && Math.abs(m_MotionDown.y - event.getY()) < MAX_TOUCH__Y_DISTANCE) {
-                        mOnScrollChangedCallback.onTouch();
+                    if (startClickTime > 0 && clickDuration < MAX_CLICK_DURATION && m_MotionDown != null && Math.abs(m_MotionDown.y - event.getY()) < MAX_TOUCH__Y_DISTANCE) {
+                        performClick();
                     }
                 }
             }
@@ -220,6 +217,13 @@ public class AdvWebView extends WebView {
 
         return b;
 
+    }
+
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        if (mOnScrollChangedCallback != null) mOnScrollChangedCallback.onTouch();
+        return true;
     }
 
     @Override
@@ -257,10 +261,9 @@ public class AdvWebView extends WebView {
         void onTouch();
     }
 
-    @TargetApi(Build.VERSION_CODES.KITKAT)
     public void evalJs(String js) {
         try {
-            if (Build.VERSION.SDK_INT >= 19 && Preferences.System.isEvaluateJavascriptEnabled()) {
+            if (Preferences.System.isEvaluateJavascriptEnabled()) {
                 evaluateJavascript(js, null);
             } else {
                 loadUrl("javascript:" + js);

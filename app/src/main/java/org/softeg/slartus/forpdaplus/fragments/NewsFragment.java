@@ -218,38 +218,37 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
         menu.findItem(R.id.save_page_item).setVisible(Preferences.System.isDevSavePage());
     }
 
-    @SuppressLint("NonConstantResourceId")
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case R.id.comment_item:
-                respond();
-                return true;
-            case R.id.refresh_item:
-                refresh();
-                return true;
-            case R.id.thumb_up_item:
-                like();
-                return true;
-            case R.id.hide_pencil_item:
-                Preferences.setHideFab(!Preferences.isHideFab());
-                setHideFab(fab);
-                item.setChecked(Preferences.isHideFab());
-                return true;
-            case R.id.font_size_item:
-                showFontSizeDialog();
-                return true;
-            case R.id.LoadImages_item:
-                boolean loadImagesAutomatically1 = getWebView().getSettings().getLoadsImagesAutomatically();
-                getWebView().getSettings().setLoadsImagesAutomatically(!loadImagesAutomatically1);
-                item.setChecked(!loadImagesAutomatically1);
-                return true;
-            case R.id.link_item:
-                ExtUrl.showSelectActionDialog(getMainActivity(), getString(R.string.link), getUrl());
-                return true;
-            case R.id.save_page_item:
-                saveHtml();
-                return true;
+        final int selectedId = item.getItemId();
+        if (selectedId == R.id.comment_item) {
+            respond();
+            return true;
+        } else if (selectedId == R.id.refresh_item) {
+            refresh();
+            return true;
+        } else if (selectedId == R.id.thumb_up_item) {
+            like();
+            return true;
+        } else if (selectedId == R.id.hide_pencil_item) {
+            Preferences.setHideFab(!Preferences.isHideFab());
+            setHideFab(fab);
+            item.setChecked(Preferences.isHideFab());
+            return true;
+        } else if (selectedId == R.id.font_size_item) {
+            showFontSizeDialog();
+            return true;
+        } else if (selectedId == R.id.LoadImages_item) {
+            boolean loadImagesAutomatically1 = getWebView().getSettings().getLoadsImagesAutomatically();
+            getWebView().getSettings().setLoadsImagesAutomatically(!loadImagesAutomatically1);
+            item.setChecked(!loadImagesAutomatically1);
+            return true;
+        } else if (selectedId == R.id.link_item) {
+            ExtUrl.showSelectActionDialog(getMainActivity(), getString(R.string.link), getUrl());
+            return true;
+        } else if (selectedId == R.id.save_page_item) {
+            saveHtml();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -305,8 +304,7 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
         if (resultCode == Activity.RESULT_OK && requestCode == FILECHOOSER_RESULTCODE) {
             Uri uri = data.getData();
             assert uri != null;
-            String attachFilePath = FileUtils.getRealPathFromURI(getMainActivity(), uri);
-            String cssData = FileUtils.readFileText(attachFilePath)
+            String cssData = FileUtils.readFileText(getMainActivity(), uri)
                     .replace("\\", "\\\\")
                     .replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
             webView.evalJs("window['HtmlInParseLessContent']('" + cssData + "');");
@@ -402,12 +400,12 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
 
         private boolean checkIsImage(final String url) {
             final Pattern imagePattern = PatternExtensions.compile("https?://.*?\\.(png|jpg|jpeg|gif)$");
-            Uri uri = Uri.parse(url.toLowerCase());
+            Uri uri = Uri.parse(url.toLowerCase(java.util.Locale.ROOT));
             String host = uri.getHost();
             if (imagePattern.matcher(uri.toString()).find()
-                    || (host != null && (host.toLowerCase().contains("ggpht.com")
-                    || host.toLowerCase().contains("googleusercontent.com")
-                    || host.toLowerCase().contains("windowsphone.com")))) {
+                    || (host != null && (host.toLowerCase(java.util.Locale.ROOT).contains("ggpht.com")
+                    || host.toLowerCase(java.util.Locale.ROOT).contains("googleusercontent.com")
+                    || host.toLowerCase(java.util.Locale.ROOT).contains("windowsphone.com")))) {
                 if (!Client.getInstance().getLogined() && !Client.getInstance().hasLoginCookies()) {
                     Client.getInstance().showLoginForm(getContext());
                 } else {
@@ -504,7 +502,7 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
         webView.setWebViewClient(new MyWebViewClient());
         saveHistory(m_NewsUrl);
 
-        asyncTask = new GetNewsTask();
+        asyncTask = new GetNewsTask(NewsFragment.this);
         asyncTask.execute(m_NewsUrl.replace("|", ""));
     }
 
@@ -537,7 +535,13 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
         }
     }
 
-    private class GetNewsTask extends AsyncTask<String, String, Boolean> {
+    private static class GetNewsTask extends AsyncTask<String, String, Boolean> {
+        private final java.lang.ref.WeakReference<NewsFragment> ownerRef;
+
+        GetNewsTask(NewsFragment fragment) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
+        }
+
 
         String Comment = null;
         String ReplyId;
@@ -547,16 +551,18 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
 
         @Override
         protected Boolean doInBackground(String... forums) {
+            NewsFragment fragment = ownerRef.get();
+            if (fragment == null) { return false; }
             try {
                 if (isCancelled()) return false;
                 Client client = Client.getInstance();
 
                 if (TextUtils.isEmpty(Comment))
-                    m_ThemeBody = transformBody(client.performGet(m_NewsUrl).getResponseBody());
+                    m_ThemeBody = transformBody(client.performGet(fragment.m_NewsUrl).getResponseBody());
                 else {
                     Map<String, String> additionalHeaders = new HashMap<>();
                     additionalHeaders.put("comment", Comment);
-                    additionalHeaders.put("comment_post_ID", getPostId());
+                    additionalHeaders.put("comment_post_ID", fragment.getPostId());
                     additionalHeaders.put("submit", "Отправить комментарий");
                     additionalHeaders.put("comment_reply_ID", ReplyId);
                     additionalHeaders.put("comment_reply_dp", Dp);
@@ -572,9 +578,11 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
 
 
         private String transformBody(String body) {
+            NewsFragment fragment = ownerRef.get();
+            if (fragment == null) { return null; }
             NewsHtmlBuilder builder = new NewsHtmlBuilder();
-            builder.beginHtml(m_Title);
-            builder.beginBody("news", null, loadImages);
+            builder.beginHtml(fragment.m_Title);
+            builder.beginBody("news", null, fragment.loadImages);
             builder.append("<div style=\"padding-top:").append(String.valueOf(HtmlBuilder.getMarginTop())).append("px\"/>\n");
             builder.append("<div id=\"main\">");
             body = body.replaceAll("\"//", "\"https://");
@@ -584,7 +592,7 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
 
             if (matcher.find()) {
                 builder.append("<script type=\"text/javascript\">function getCommentsData(){return ").append(org.json.JSONObject.quote(matcher.group(1)).replace("<", "\\u003c")).append(";}</script>");
-                builder.append("<script type=\"text/javascript\">kek(").append(getPostId()).append(", ").append(String.valueOf(Client.getInstance().getLogined())).append(");</script>");
+                builder.append("<script type=\"text/javascript\">kek(").append(fragment.getPostId()).append(", ").append(String.valueOf(Client.getInstance().getLogined())).append(");</script>");
             }
             builder.append("</div>");
             builder.endBody();
@@ -622,8 +630,10 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
 
         @Override
         protected void onPreExecute() {
+            NewsFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
             try {
-                setLoading(true);
+                fragment.setLoading(true);
             } catch (Exception ex) {
                 this.cancel(true);
             }
@@ -633,19 +643,21 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
 
         @Override
         protected void onPostExecute(final Boolean success) {
+            NewsFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
             Comment = null;
             if (isCancelled()) return;
             if (success) {
                 try {
-                    showBody(m_ThemeBody);
+                    fragment.showBody(m_ThemeBody);
                 } catch (Exception e) {
                     AppLog.e(e);
                 }
-                setLoading(false);
+                fragment.setLoading(false);
             } else {
-                setTitle(ex.getMessage());
-                webView.loadDataWithBaseURL("https://" + App.Host + "/forum/", m_ThemeBody, "text/html", "UTF-8", null);
-                AppLog.e(getMainActivity(), ex);
+                fragment.setTitle(ex.getMessage());
+                fragment.webView.loadDataWithBaseURL("https://" + App.Host + "/forum/", m_ThemeBody, "text/html", "UTF-8", null);
+                AppLog.e(fragment.getMainActivity(), ex);
             }
         }
     }
@@ -657,7 +669,7 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
     public void respond(final String replyId, final String dp, String user) {
         LayoutInflater inflater = (LayoutInflater) getMainActivity().getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         assert inflater != null;
-        View layout = inflater.inflate(R.layout.news_comment_edit, null);
+        View layout = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.news_comment_edit);
 
         assert layout != null;
         final EditText message_edit = layout.findViewById(R.id.comment);
@@ -675,7 +687,7 @@ public class NewsFragment extends WebViewFragment implements MediaPlayer.OnCompl
                         return;
                     }
 
-                    asyncTask = new GetNewsTask();
+                    asyncTask = new GetNewsTask(NewsFragment.this);
                     asyncTask.Comment = message;
                     asyncTask.ReplyId = replyId;
                     asyncTask.Dp = dp;

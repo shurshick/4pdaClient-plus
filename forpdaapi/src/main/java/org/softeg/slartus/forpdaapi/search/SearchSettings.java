@@ -145,7 +145,7 @@ public class SearchSettings implements Parcelable {
         m_ForumsIds = new HashSet<>();
         m_TopicsIds = new HashSet<>();
         while (m.find()) {
-            String key = m.group(1).toLowerCase();
+            String key = m.group(1).toLowerCase(java.util.Locale.ROOT);
             String val = m.group(2);
             switch (key) {
                 case "query":

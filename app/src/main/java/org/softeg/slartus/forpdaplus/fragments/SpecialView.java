@@ -64,7 +64,7 @@ public class SpecialView extends WebViewFragment {
 
     @Override
     public void reload() {
-        asyncTask = new LoadRulesTask().execute();
+        asyncTask = new LoadRulesTask(SpecialView.this).execute();
     }
 
     @Override
@@ -110,12 +110,18 @@ public class SpecialView extends WebViewFragment {
         m_WebView.getSettings().setDefaultFontSize(Preferences.Topic.getFontSize());
         m_WebView.setWebViewClient(new MyWebViewClient());
 
-        asyncTask = new LoadRulesTask().execute();
+        asyncTask = new LoadRulesTask(SpecialView.this).execute();
 
         return view;
     }
 
-    private class LoadRulesTask extends AsyncTask<String, String, Boolean> {
+    private static class LoadRulesTask extends AsyncTask<String, String, Boolean> {
+        private final java.lang.ref.WeakReference<SpecialView> ownerRef;
+
+        LoadRulesTask(SpecialView fragment) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
+        }
+
 
         private String m_ThemeBody;
 
@@ -137,19 +143,23 @@ public class SpecialView extends WebViewFragment {
 
 
         protected void onPreExecute() {
-            setLoading(true);
+            SpecialView fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
+            fragment.setLoading(true);
         }
 
 
         protected void onPostExecute(final Boolean success) {
-            setLoading(false);
+            SpecialView fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
+            fragment.setLoading(false);
 
             if (isCancelled()) return;
 
             if (success) {
-                showThemeBody(m_ThemeBody);
+                fragment.showThemeBody(m_ThemeBody);
             } else {
-                m_WebView.loadDataWithBaseURL("https://" + App.Host + "/forum/", m_ThemeBody, "text/html", "UTF-8", null);
+                fragment.m_WebView.loadDataWithBaseURL("https://" + App.Host + "/forum/", m_ThemeBody, "text/html", "UTF-8", null);
             }
         }
     }

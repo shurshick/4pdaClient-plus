@@ -70,7 +70,7 @@ public class ForumRulesFragment extends WebViewFragment {
 
     @Override
     public void reload() {
-        LoadRulesTask task = new LoadRulesTask();
+        LoadRulesTask task = new LoadRulesTask(ForumRulesFragment.this);
         task.execute("".replace("|", ""));
         asyncTask = task;
     }
@@ -128,31 +128,42 @@ public class ForumRulesFragment extends WebViewFragment {
         if (getArguments() != null)
             url = getArguments().getString("URL");
 
-        asyncTask = new LoadRulesTask().execute();
+        asyncTask = new LoadRulesTask(ForumRulesFragment.this).execute();
 
         return view;
     }
 
-    private class LoadRulesTask extends AsyncTask<String, String, Boolean> {
+    private static class LoadRulesTask extends AsyncTask<String, String, Boolean> {
+        private final java.lang.ref.WeakReference<ForumRulesFragment> ownerRef;
+
+        LoadRulesTask(ForumRulesFragment fragment) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
+        }
+
 
         private String m_ThemeBody;
 
         @Override
         protected Boolean doInBackground(String... forums) {
+            ForumRulesFragment fragment = ownerRef.get();
+            if (fragment == null) { return false; }
             try {
                 if (isCancelled()) return false;
                 Client client = Client.getInstance();
-                m_ThemeBody = transformBody(client.performGet(url).getResponseBody());
+                m_ThemeBody = transformBody(client.performGet(fragment.url).getResponseBody());
 
                 return true;
             } catch (Throwable e) {
+                ex = e;
                 return false;
             }
         }
 
         private String transformBody(String body) {
+            ForumRulesFragment fragment = ownerRef.get();
+            if (fragment == null) { return null; }
             HtmlBuilder builder = new HtmlBuilder();
-            builder.beginHtml(m_Title);
+            builder.beginHtml(fragment.m_Title);
             builder.beginBody("rules");
 
             builder.append("<div class=\"posts_list\"><div class=\"post_container\"><div class=\"post_body \">");
@@ -161,7 +172,7 @@ public class ForumRulesFragment extends WebViewFragment {
             if (element == null)
                 element = doc.select(".postcolor").first();
             builder.append(element.html());
-            m_Title = doc.select(".maintitle").first().text().trim();
+            fragment.m_Title = doc.select(".maintitle").first().text().trim();
             builder.append("</div></div></div>");
 
             builder.endBody();
@@ -170,28 +181,31 @@ public class ForumRulesFragment extends WebViewFragment {
         }
 
         protected void onPreExecute() {
-            setLoading(true);
+            ForumRulesFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
+            fragment.setLoading(true);
         }
 
         private Throwable ex;
 
         protected void onPostExecute(final Boolean success) {
-            setLoading(false);
+            ForumRulesFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
+            fragment.setLoading(false);
 
             if (isCancelled()) return;
 
             if (success) {
-                showThemeBody(m_ThemeBody);
-                setTitle(m_Title);
+                fragment.showThemeBody(m_ThemeBody);
+                fragment.setTitle(fragment.m_Title);
                 try {
-                    showBody();
+                    fragment.showBody();
                 } catch (Exception e) {
                     AppLog.e(e);
                 }
             } else {
-                getSupportActionBar().setTitle(ex.getMessage());
-                m_WebView.loadDataWithBaseURL("https://"+ HostHelper.getHost() +"/forum/", m_ThemeBody, "text/html", "UTF-8", null);
-                AppLog.e(getMainActivity(), ex);
+                if (ex != null) AppLog.e(fragment.getMainActivity(), ex);
+                else fragment.getSupportActionBar().setTitle(R.string.unknown_error);
             }
         }
     }

@@ -53,7 +53,6 @@ public class PricesFragment extends BaseDevDbFragment implements FLifecycleUtil 
             PricesAdapter mAdapter = new PricesAdapter(getActivity(), mModelList);
             mRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
             mRecyclerView.setAdapter(mAdapter);
-            mAdapter.notifyDataSetChanged();
         } else {
             /*CardView cardView = (CardView) view.findViewById(R.id.dev_db_error_message_con);
             cardView.setVisibility(View.VISIBLE);*/

@@ -52,7 +52,7 @@ public class LoginDialog {
         mContext = context;
         LayoutInflater inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         assert inflater != null;
-        mView = inflater.inflate(R.layout.login, null);
+        mView = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.login);
 
         mImageView = mView.findViewById(R.id.cap_img);
         mProgressBar = mView.findViewById(R.id.progressBar2);
@@ -70,7 +70,7 @@ public class LoginDialog {
         capSig = null;
         mImageView.setImageDrawable(null);
         if (dialog != null) dialog.getActionButton(DialogAction.POSITIVE).setEnabled(false);
-        capTask = new CapTask(App.getContext());
+        capTask = new CapTask(LoginDialog.this, App.getContext());
         capTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
@@ -131,12 +131,15 @@ public class LoginDialog {
                 .apply();
     }
 
-    public class CapTask extends AsyncTask<String, Void, LoginFormData> {
+    public static class CapTask extends AsyncTask<String, Void, LoginFormData> {
+        private final java.lang.ref.WeakReference<LoginDialog> ownerRef;
+
 
         private final WeakReference<Context> context;
         private Bitmap captchaBitmap;
 
-        CapTask(Context context) {
+        CapTask(LoginDialog fragment, Context context) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
             this.context = new WeakReference<>(context);
         }
 
@@ -161,24 +164,30 @@ public class LoginDialog {
 
         // can use UI thread here
         protected void onPreExecute() {
-            mView.findViewById(R.id.progressBar2).setVisibility(View.VISIBLE);
+            LoginDialog fragment = ownerRef.get();
+            if (fragment == null) { cancel(false); return; }
+            fragment.mView.findViewById(R.id.progressBar2).setVisibility(View.VISIBLE);
         }
 
         protected void onCancelled() {
-            mProgressBar.setVisibility(View.GONE);
+            LoginDialog fragment = ownerRef.get();
+            if (fragment == null) { return; }
+            fragment.mProgressBar.setVisibility(View.GONE);
         }
 
         @Override
         protected void onPostExecute(final LoginFormData loginFormData) {
-            mProgressBar.setVisibility(View.GONE);
+            LoginDialog fragment = ownerRef.get();
+            if (fragment == null) { return; }
+            fragment.mProgressBar.setVisibility(View.GONE);
             if (loginFormData.getError() == null) {
-                capTime = loginFormData.getCapTime();
-                capSig = loginFormData.getCapSig();
-                mImageView.setImageBitmap(captchaBitmap);
-                if (dialog != null && dialog.isShowing())
-                    dialog.getActionButton(DialogAction.POSITIVE).setEnabled(true);
+                fragment.capTime = loginFormData.getCapTime();
+                fragment.capSig = loginFormData.getCapSig();
+                fragment.mImageView.setImageBitmap(captchaBitmap);
+                if (fragment.dialog != null && fragment.dialog.isShowing())
+                    fragment.dialog.getActionButton(DialogAction.POSITIVE).setEnabled(true);
             } else {
-                AppLog.e(mContext, loginFormData.getError());
+                AppLog.e(fragment.mContext, loginFormData.getError());
             }
         }
     }

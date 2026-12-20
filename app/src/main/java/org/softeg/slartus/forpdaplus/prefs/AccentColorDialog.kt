@@ -43,9 +43,9 @@ fun showAccentColorDialog(context: Context) {
         redTxt.filters = arrayOf<InputFilter>(InputFilterMinMax(0, 255))
         greenTxt.filters = arrayOf<InputFilter>(InputFilterMinMax(0, 255))
         blueTxt.filters = arrayOf<InputFilter>(InputFilterMinMax(0, 255))
-        redTxt.setText(colors[0].toString())
-        greenTxt.setText(colors[1].toString())
-        blueTxt.setText(colors[2].toString())
+        redTxt.setText(String.format(java.util.Locale.ROOT, "%d", colors[0]))
+        greenTxt.setText(String.format(java.util.Locale.ROOT, "%d", colors[1]))
+        blueTxt.setText(String.format(java.util.Locale.ROOT, "%d", colors[2]))
         red.progress = colors[0]
         green.progress = colors[1]
         blue.progress = colors[2]
@@ -134,7 +134,7 @@ fun showAccentColorDialog(context: Context) {
                 progress: Int,
                 fromUser: Boolean
             ) {
-                redTxt.setText(progress.toString())
+                redTxt.setText(String.format(java.util.Locale.ROOT, "%d", progress))
                 preview.setBackgroundColor(Color.rgb(progress, colors[1], colors[2]))
             }
 
@@ -149,7 +149,7 @@ fun showAccentColorDialog(context: Context) {
                 progress: Int,
                 fromUser: Boolean
             ) {
-                greenTxt.setText(progress.toString())
+                greenTxt.setText(String.format(java.util.Locale.ROOT, "%d", progress))
                 preview.setBackgroundColor(Color.rgb(colors[0], progress, colors[2]))
             }
 
@@ -164,7 +164,7 @@ fun showAccentColorDialog(context: Context) {
                 progress: Int,
                 fromUser: Boolean
             ) {
-                blueTxt.setText(progress.toString())
+                blueTxt.setText(String.format(java.util.Locale.ROOT, "%d", progress))
                 preview.setBackgroundColor(Color.rgb(colors[0], colors[1], progress))
             }
 

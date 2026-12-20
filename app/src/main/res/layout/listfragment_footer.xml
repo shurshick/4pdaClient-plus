@@ -6,7 +6,7 @@
     android:layout_height="?android:attr/listPreferredItemHeight"
     android:padding="16dp"
 
-    android:gravity="left|center_vertical">
+    android:gravity="start|center_vertical">
 
     <LinearLayout
         android:id="@+id/loadMorePanel"
@@ -18,9 +18,9 @@
         android:gravity="center_vertical">
 
         <TextView
-            android:text="Загрузить еще"
+            android:text="@string/load_more"
             android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_weight="1"
             android:gravity="center_vertical"
             android:layout_height="match_parent" />
@@ -37,9 +37,9 @@
 
         <TextView
 
-            android:text="Загрузка..."
+            android:text="@string/loading_ellipsis"
             android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_weight="1"
             android:gravity="center_vertical"
             android:layout_height="match_parent" />
@@ -47,11 +47,11 @@
 
     <TextView
         android:id="@+id/count_textview"
-        android:text="0"
+        android:text="@string/attachment_count_initial"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:singleLine="true"
-        android:layout_gravity="left|center_vertical"
-        android:gravity="right|center_vertical" />
+        android:layout_gravity="start|center_vertical"
+        android:gravity="end|center_vertical" />
 </RelativeLayout>

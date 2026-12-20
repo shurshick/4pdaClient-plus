@@ -6,7 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingBottom="12dp"
-    android:paddingRight="16dp"
+    android:paddingStart="0dp"
+    android:paddingEnd="16dp"
     android:paddingTop="12dp">
 
     <FrameLayout
@@ -30,8 +31,8 @@
             android:layout_height="5dp"
             android:background="#11a10c"
             android:layout_gravity="center"
-            android:layout_marginLeft="18dp"
-            android:layout_marginRight="18dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="18dp"
             android:layout_marginTop="22dp" />
         <!--<TextView-->
         <!--android:layout_width="wrap_content"-->
@@ -56,13 +57,14 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_gravity="top"
-            android:layout_alignParentLeft="true"
-            android:layout_marginLeft="0dp"
+            android:layout_alignParentStart="true"
+            android:layout_marginStart="0dp"
             android:layout_alignParentTop="true"
             android:layout_marginTop="0dp">
 
             <TextView
                 android:id="@+id/devDbCommentsUserName"
+                android:layout_toStartOf="@id/devDbCommentsDatePost"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:lines="1"
@@ -70,7 +72,6 @@
                 android:textStyle="bold"
                 style="?list_text_general_color"
                 android:layout_centerVertical="true"
-                android:layout_alignParentLeft="true"
                 android:layout_alignParentStart="true"
                 tools:text="Ещё один Человек с большой буквы" />
 
@@ -81,31 +82,11 @@
                 android:layout_height="wrap_content"
                 android:textSize="14sp"
                 android:layout_centerVertical="true"
-                android:layout_alignParentRight="true"
                 android:layout_alignParentEnd="true"
                 tools:text="20.09.85" />
         </RelativeLayout>
 
-        <FrameLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="4dp"
-            android:layout_gravity="bottom|right"
-            android:layout_alignParentBottom="true"
-            android:layout_alignParentLeft="false"
-            android:layout_alignParentStart="false"
-            android:layout_alignParentRight="true">
 
-            <!--Пока не нужно-->
-            <!--<TextView android:id="@+id/devDbCommentsRating"-->
-            <!--android:layout_width="wrap_content"-->
-            <!--android:layout_height="wrap_content"-->
-            <!--android:text="Да170/Нет130"-->
-            <!--android:textSize="12sp"-->
-            <!--android:layout_marginRight="2dp"/>-->
-
-
-        </FrameLayout>
 
         <TextView
             android:id="@+id/devDbCommentsBodeText"

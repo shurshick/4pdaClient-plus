@@ -53,7 +53,6 @@ public class CommentsFragment extends BaseDevDbFragment implements FLifecycleUti
             CommentsAdapter mAdapter = new CommentsAdapter(getActivity(), mModelList);
             recyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
             recyclerView.setAdapter(mAdapter);
-            mAdapter.notifyDataSetChanged();
         } else {
             /*CardView cardView = (CardView) view.findViewById(R.id.dev_db_error_message_con);
             cardView.setVisibility(View.VISIBLE);*/

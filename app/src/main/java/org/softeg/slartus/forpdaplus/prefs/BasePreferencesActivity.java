@@ -30,8 +30,7 @@ public class BasePreferencesActivity extends PreferenceActivity {
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(AppTheme.getPrefsThemeStyleResID());
         super.onCreate(savedInstanceState);
-        if (App.getInstance().getPreferences().getBoolean("coloredNavBar", true) &&
-                android.os.Build.VERSION.SDK_INT >= 21)
+        if (App.getInstance().getPreferences().getBoolean("coloredNavBar", true))
             getWindow().setNavigationBarColor(App.getInstance().getResources().getColor(AppTheme.getNavBarColor()));
     }
 
@@ -43,20 +42,7 @@ public class BasePreferencesActivity extends PreferenceActivity {
             return result;
         }
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
-            switch (name) {
-                case "EditText":
-                    return new AppCompatEditText(this, attrs);
-                case "Spinner":
-                    return new AppCompatSpinner(this, attrs);
-                case "CheckBox":
-                    return new AppCompatCheckBox(this, attrs);
-                case "RadioButton":
-                    return new AppCompatRadioButton(this, attrs);
-                case "CheckedTextView":
-                    return new AppCompatCheckedTextView(this, attrs);
-            }
-        }
+
 
         return null;
     }

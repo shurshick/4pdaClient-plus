@@ -28,7 +28,6 @@
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
         android:layout_alignParentEnd="true"
-        android:layout_alignParentRight="true"
         android:background="@null"
         android:orientation="horizontal"
         android:padding="16dp"
@@ -45,16 +44,20 @@
                 android:layout_width="48dp"
                 android:layout_height="56dp"
                 android:background="@null"
-                android:layout_marginRight="4dp"
+                android:layout_marginEnd="4dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_btn_up" />
+                android:src="@drawable/ic_btn_up"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
 
             <ImageButton
                 android:layout_width="48dp"
                 android:layout_height="56dp"
                 android:layout_gravity="center"
                 android:background="@null"
-                android:src="@drawable/ic_btn_down" />
+                android:src="@drawable/ic_btn_down"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
         </LinearLayout>
 
         <LinearLayout
@@ -69,9 +72,10 @@
                 android:layout_width="48dp"
                 android:layout_height="56dp"
                 android:background="@null"
-                android:layout_marginRight="4dp"
+                android:layout_marginEnd="4dp"
                 android:layout_gravity="center"
-                android:src="?arrow_up" />
+                android:src="?arrow_up"
+                android:contentDescription="@string/scroll_up" />
 
             <ImageButton
                 android:id="@+id/btnDown"
@@ -79,7 +83,8 @@
                 android:layout_height="56dp"
                 android:layout_gravity="center"
                 android:background="@null"
-                android:src="?arrow_down" />
+                android:src="?arrow_down"
+                android:contentDescription="@string/scroll_down" />
         </LinearLayout>
     </FrameLayout>
 </RelativeLayout>

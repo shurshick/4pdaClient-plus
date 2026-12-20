@@ -26,7 +26,7 @@ public class ListViewLoadMoreFooter {
 
     public ListViewLoadMoreFooter(Context context, ListView listView) {
         mContext = context;
-        createView();
+        createView(listView);
         listView.addFooterView(mFooterView);
     }
 
@@ -51,7 +51,7 @@ public class ListViewLoadMoreFooter {
 
     public void setCount(int loaded, int count) {
         if (loaded == count) {
-            count_textview.setText(Integer.toString(count));
+            count_textview.setText(String.format(java.util.Locale.getDefault(), "%d", count));
         } else {
             count_textview.setText(String.format("%s / %s ", loaded, count));
         }
@@ -62,9 +62,9 @@ public class ListViewLoadMoreFooter {
         mClickListener = clickListener;
     }
 
-    private void createView() {
+    private void createView(ListView listView) {
         LayoutInflater inflater = (LayoutInflater) mContext.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        mFooterView = inflater.inflate(R.layout.listfragment_footer, null);
+        mFooterView = inflater.inflate(R.layout.listfragment_footer, listView, false);
         mFooterView.setOnClickListener(new View.OnClickListener() {
             public void onClick(View view) {
                 if (mClickListener == null)

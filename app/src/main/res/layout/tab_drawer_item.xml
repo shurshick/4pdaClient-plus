@@ -13,13 +13,11 @@
         android:gravity="center_vertical"
         android:paddingTop="16dp"
         android:paddingBottom="16dp"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
         android:textStyle="bold"
         android:textSize="14sp"
-        android:layout_alignParentLeft="true"
         android:layout_alignParentStart="true"
-        android:layout_toLeftOf="@+id/close"
         android:layout_toStartOf="@+id/close" />
 
     <ImageView
@@ -27,11 +25,12 @@
         android:layout_height="fill_parent"
         android:padding="12dp"
         android:layout_alignParentTop="true"
-        android:layout_alignParentRight="true"
         android:layout_alignParentEnd="true"
         android:id="@+id/close"
         app:srcCompat="@drawable/close_grey"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:clickable="true"
-        android:layout_alignBottom="@+id/text" />
+        android:layout_alignBottom="@+id/text"
+        android:contentDescription="@string/close_tab"
+        android:focusable="true" />
 </RelativeLayout>

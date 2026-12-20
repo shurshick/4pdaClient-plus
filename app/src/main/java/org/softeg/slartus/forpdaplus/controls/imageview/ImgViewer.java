@@ -37,7 +37,6 @@ import org.softeg.slartus.forpdaplus.R;
 import org.softeg.slartus.forpdaplus.common.AppLog;
 import org.softeg.slartus.forpdaplus.devdb.helpers.DevDbUtils;
 import org.softeg.slartus.forpdaplus.download.DownloadsService;
-import org.softeg.slartus.forpdaplus.utils.SystemBarTintManager;
 
 import java.util.ArrayList;
 
@@ -61,7 +60,7 @@ public class ImgViewer extends AppCompatActivity implements PullBackLayout.Callb
     private PullBackLayout backLayout;
     private HackyViewPager pager;
     private ImgAdapter adapter;
-    private LinearLayout statusBar;
+
 
     public static void startActivity(Context context,
                                      String imageUrl) {
@@ -85,14 +84,6 @@ public class ImgViewer extends AppCompatActivity implements PullBackLayout.Callb
     }
 
 
-    public int getStatusBarHeight() {
-        int result = 0;
-        int resourceId = getResources().getIdentifier("status_bar_height", "dimen", "android");
-        if (resourceId > 0) {
-            result = getResources().getDimensionPixelSize(resourceId);
-        }
-        return result;
-    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -104,28 +95,11 @@ public class ImgViewer extends AppCompatActivity implements PullBackLayout.Callb
         backLayout = findViewById(R.id.image_viewer_pullBack);
         backLayout.setCallback(this);
 
-        if (DevDbUtils.isKitKat()) {
-            statusBar = findViewById(R.id.img_viewer_statusBar);
-            statusBar.setVisibility(View.VISIBLE);
-            statusBar.setMinimumHeight(getStatusBarHeight());
-            statusBar.setBackgroundColor(ContextCompat.getColor(App.getContext(), R.color.background_toolbar));
 
-            SystemBarTintManager tintManager = new SystemBarTintManager(ImgViewer.this);
-            if (tintManager.isNavBarTintEnabled()) {
-                tintManager.setNavigationBarTintColor(ContextCompat.getColor(App.getContext(), R.color.background_toolbar));
-            }
-
-            if (tintManager.isStatusBarTintEnabled()) {
-                tintManager.setStatusBarTintColor(ContextCompat.getColor(App.getContext(), R.color.background_toolbar));
-            }
-        }
-
-        if (DevDbUtils.isAndroid5()) {
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
-            getWindow().setNavigationBarColor(ContextCompat.getColor(App.getContext(), R.color.background_toolbar));
-        }
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        getWindow().setNavigationBarColor(ContextCompat.getColor(App.getContext(), R.color.background_toolbar));
 
 
         mVisible = true;
@@ -210,7 +184,7 @@ public class ImgViewer extends AppCompatActivity implements PullBackLayout.Callb
     private void updateSubtitle(int selectedPageIndex) {
         index = selectedPageIndex;
         if (getSupportActionBar() != null)
-            getSupportActionBar().setSubtitle(String.format("%d \\ %d", selectedPageIndex + 1, urls.size()));
+            getSupportActionBar().setSubtitle(String.format(java.util.Locale.getDefault(), "%d \\ %d", selectedPageIndex + 1, urls.size()));
         adapter.showImage(selectedPageIndex);
     }
 
@@ -352,28 +326,27 @@ public class ImgViewer extends AppCompatActivity implements PullBackLayout.Callb
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case R.id.download:
-                try {
-                    DownloadsService.download(ImgViewer.this, getCurrentUrl(), false);
+        final int selectedId = item.getItemId();
+        if (selectedId == R.id.download) {
+            try {
+                DownloadsService.download(ImgViewer.this, getCurrentUrl(), false);
 
-                } catch (Throwable ex) {
-                    AppLog.e(ImgViewer.this, ex);
-                }
-                return true;
-
-            case R.id.close:
-                finish();
-                return true;
-            case R.id.share_it:
-                Intent intent = IntentUtils.shareText(getString(R.string.link), urls.get(index));
-                if (shareActionProvider != null) {
-                    shareActionProvider.setShareIntent(intent);
-                }
-                return true;
-            case android.R.id.home:
-                finish();
-                return true;
+            } catch (Throwable ex) {
+                AppLog.e(ImgViewer.this, ex);
+            }
+            return true;
+        } else if (selectedId == R.id.close) {
+            finish();
+            return true;
+        } else if (selectedId == R.id.share_it) {
+            Intent intent = IntentUtils.shareText(getString(R.string.link), urls.get(index));
+            if (shareActionProvider != null) {
+                shareActionProvider.setShareIntent(intent);
+            }
+            return true;
+        } else if (selectedId == android.R.id.home) {
+            finish();
+            return true;
         }
         return false;
     }
@@ -381,10 +354,10 @@ public class ImgViewer extends AppCompatActivity implements PullBackLayout.Callb
     private void toggle() {
         if (mVisible) {
             hide();
-            if (statusBar != null) statusBar.animate().alpha(0);
+
         } else {
             show();
-            if (statusBar != null) statusBar.animate().alpha(1);
+
         }
     }
 
@@ -447,7 +420,7 @@ public class ImgViewer extends AppCompatActivity implements PullBackLayout.Callb
         @Override
         public void run() {
             hide();
-            if (statusBar != null) statusBar.animate().alpha(0);
+
         }
     };
 }

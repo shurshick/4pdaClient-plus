@@ -12,5 +12,6 @@
         android:layout_height="wrap_content"
         android:gravity="top"
         android:inputType="textCapSentences|textMultiLine"
-        android:hint="@string/comment_hint" />
+        android:hint="@string/comment_hint"
+        android:importantForAutofill="no" />
 </LinearLayout>

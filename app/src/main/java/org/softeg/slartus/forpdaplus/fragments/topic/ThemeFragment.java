@@ -389,11 +389,10 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
                 m_ScrollY = sessionHistory.getY();
                 m_LastUrl = sessionHistory.getUrl();
                 m_Topic = sessionHistory.getTopic();
-                if (m_Topic != null)
+                if (m_Topic != null) {
                     m_Topic.setLastUrl(m_LastUrl);
-
-                if (m_Topic != null)
                     mQuickPostFragment.setTopic(m_Topic.getForumId(), m_Topic.getId(), Client.getInstance().getAuthKey());
+                }
                 if (sessionHistory.getBody() == null) {
                     showTheme(sessionHistory.getUrl());
                 } else {
@@ -433,128 +432,125 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
         menu.findItem(R.id.save_page_item).setVisible(Preferences.System.isDevSavePage());
     }
 
-    @SuppressLint("NonConstantResourceId")
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
         ExtTopic topic = getTopic();
         try {
             Bundle args = new Bundle();
-            switch (id) {
-                case R.id.new_post_item:
-                    toggleMessagePanelVisibility();
-                    return true;
-                case R.id.refresh_item:
-                    reloadTopic();
-                    return true;
-                case R.id.page_attaches_item:
-                    showPageAttaches();
-                    return true;
-                case R.id.topic_attaches_item:
-                    showTopicAttaches();
-                    return true;
-                case R.id.page_search_item:
-                    onSearchRequested();
-                    return true;
-                case R.id.topic_search_item:
+            if (id == R.id.new_post_item) {
+                toggleMessagePanelVisibility();
+                return true;
+            } else if (id == R.id.refresh_item) {
+                reloadTopic();
+                return true;
+            } else if (id == R.id.page_attaches_item) {
+                showPageAttaches();
+                return true;
+            } else if (id == R.id.topic_attaches_item) {
+                showTopicAttaches();
+                return true;
+            } else if (id == R.id.page_search_item) {
+                onSearchRequested();
+                return true;
+            } else if (id == R.id.topic_search_item) {
+                if (topic != null) {
+                    SearchSettingsDialogFragment.showSearchSettingsDialog(getMainActivity(),
+                            SearchSettingsDialogFragment.createTopicSearchSettings(topic.getId()));
+                }
+                return true;
+            } else if (id == R.id.add_to_favorites_item) {
+                try {
                     if (topic != null) {
-                        SearchSettingsDialogFragment.showSearchSettingsDialog(getMainActivity(),
-                                SearchSettingsDialogFragment.createTopicSearchSettings(topic.getId()));
+                        TopicUtils.showSubscribeSelectTypeDialog(getContext(), mHandler, topic, null);
                     }
-                    return true;
-                case R.id.add_to_favorites_item:
-                    try {
-                        if (topic != null) {
-                            TopicUtils.showSubscribeSelectTypeDialog(getContext(), mHandler, topic, null);
-                        }
-                    } catch (Exception ex) {
-                        AppLog.e(getContext(), ex);
-                    }
-                    return true;
-                case R.id.del_from_favorites_item:
-                    if (topic != null) {
-                        final HelpTask helpTask = new HelpTask(getContext(), getContext().getString(R.string.DeletingFromFavorites));
-                        helpTask.setOnPostMethod(param -> {
-                            if (helpTask.Success)
-                                Toast.makeText(getContext(), (String) param, Toast.LENGTH_SHORT).show();
-                            else
-                                AppLog.e(getContext(), helpTask.ex);
-                            return null;
-                        });
-                        helpTask.execute(param -> TopicApi.deleteFromFavorites(Client.getInstance(), topic.getId()));
-                    }
-                    return true;
-                case R.id.open_topic_forum_item:
-                    if (topic != null) {
-                        ForumFragment.Companion.showActivity(topic.getForumId(), topic.getId());
-                    }
-                    return true;
-                case R.id.topic_notes_item:
-                    if (topic != null) {
-                        args.putString(NotesListFragment.TOPIC_ID_KEY, topic.getId());
-                        MainActivity.showListFragment(new NotesBrickInfo().getName(), args);
-                    }
-                    return true;
-                case R.id.topic_readers_item:
-                    if (topic != null) {
-                        args.putString(TopicReadersListFragment.TOPIC_ID_KEY, topic.getId());
-                        MainActivity.showListFragment(topic.getId(), TopicReadersBrickInfo.NAME, args);
-                    }
-                    return true;
-                case R.id.topic_writers_item:
-                    if (topic != null) {
-                        args.putString(TopicWritersListFragment.TOPIC_ID_KEY, topic.getId());
-                        MainActivity.showListFragment(topic.getId(), TopicWritersBrickInfo.NAME, args);
-                    }
-                    return true;
-                case R.id.link_item:
-                    if (topic != null) {
-                        ExtUrl.showSelectActionDialog(getMainActivity(), getS(R.string.link),
-                                TextUtils.isEmpty(getLastUrl()) ? ("https://" + HostHelper.getHost() + "/forum/index.php?showtopic=" + topic.getId()) : getLastUrl());
-                    }
-                    return true;
-                case R.id.avatars_item:
-                    String[] avatars = App.getContext().getResources().getStringArray(R.array.AvatarsShowTitles);
-                    new MaterialDialog.Builder(getMainActivity())
-                            .title(R.string.show_avatars)
-                            .cancelable(true)
-                            .items(avatars)
-                            .itemsCallbackSingleChoice(Preferences.Topic.getShowAvatarsOpt(), (dialog, view1, i, avatars1) -> {
-                                Preferences.Topic.setShowAvatarsOpt(i);
-                                getActivity().invalidateOptionsMenu();
-                                return true; // allow selection
-                            })
-                            .show();
-                    return true;
-                case R.id.hide_pencil_item:
-                    Preferences.setHideFab(!Preferences.isHideFab());
-                    setHideFab(fab);
-                    getActivity().invalidateOptionsMenu();
-                    return true;
-                case R.id.hide_arrows_item:
-                    Preferences.setHideArrows(!Preferences.isHideArrows());
-                    setHideArrows(Preferences.isHideArrows());
-                    getActivity().invalidateOptionsMenu();
-                    return true;
-                case R.id.loading_img_for_session_item:
-                    boolean loadImagesAutomatically1 = getLoadsImagesAutomatically();
-                    setLoadsImagesAutomatically(!loadImagesAutomatically1);
-                    return true;
-                case R.id.font_size_item:
-                    showFontSizeDialog();
-                    return true;
-                case R.id.topic_style_item:
-                    showStylesDialog(App.getInstance().getPreferences());
-                    return true;
-                case R.id.multi_moderation_item:
-                    if (topic != null) {
-                        ThemeCurator.showMmodDialog(getActivity(), ThemeFragment.this, getTopic().getId());
-                    }
-                    return true;
-                case R.id.save_page_item:
-                    saveHtml();
-                    return true;
-
+                } catch (Exception ex) {
+                    AppLog.e(getContext(), ex);
+                }
+                return true;
+            } else if (id == R.id.del_from_favorites_item) {
+                if (topic != null) {
+                    final HelpTask helpTask = new HelpTask(getContext(), getContext().getString(R.string.DeletingFromFavorites));
+                    helpTask.setOnPostMethod(param -> {
+                        if (helpTask.Success)
+                            Toast.makeText(getContext(), (String) param, Toast.LENGTH_SHORT).show();
+                        else
+                            AppLog.e(getContext(), helpTask.ex);
+                        return null;
+                    });
+                    helpTask.execute(param -> TopicApi.deleteFromFavorites(Client.getInstance(), topic.getId()));
+                }
+                return true;
+            } else if (id == R.id.open_topic_forum_item) {
+                if (topic != null) {
+                    ForumFragment.Companion.showActivity(topic.getForumId(), topic.getId());
+                }
+                return true;
+            } else if (id == R.id.topic_notes_item) {
+                if (topic != null) {
+                    args.putString(NotesListFragment.TOPIC_ID_KEY, topic.getId());
+                    MainActivity.showListFragment(new NotesBrickInfo().getName(), args);
+                }
+                return true;
+            } else if (id == R.id.topic_readers_item) {
+                if (topic != null) {
+                    args.putString(TopicReadersListFragment.TOPIC_ID_KEY, topic.getId());
+                    MainActivity.showListFragment(topic.getId(), TopicReadersBrickInfo.NAME, args);
+                }
+                return true;
+            } else if (id == R.id.topic_writers_item) {
+                if (topic != null) {
+                    args.putString(TopicWritersListFragment.TOPIC_ID_KEY, topic.getId());
+                    MainActivity.showListFragment(topic.getId(), TopicWritersBrickInfo.NAME, args);
+                }
+                return true;
+            } else if (id == R.id.link_item) {
+                if (topic != null) {
+                    ExtUrl.showSelectActionDialog(getMainActivity(), getS(R.string.link),
+                            TextUtils.isEmpty(getLastUrl()) ? ("https://" + HostHelper.getHost() + "/forum/index.php?showtopic=" + topic.getId()) : getLastUrl());
+                }
+                return true;
+            } else if (id == R.id.avatars_item) {
+                String[] avatars = App.getContext().getResources().getStringArray(R.array.AvatarsShowTitles);
+                new MaterialDialog.Builder(getMainActivity())
+                        .title(R.string.show_avatars)
+                        .cancelable(true)
+                        .items(avatars)
+                        .itemsCallbackSingleChoice(Preferences.Topic.getShowAvatarsOpt(), (dialog, view1, i, avatars1) -> {
+                            Preferences.Topic.setShowAvatarsOpt(i);
+                            getActivity().invalidateOptionsMenu();
+                            return true; // allow selection
+                        })
+                        .show();
+                return true;
+            } else if (id == R.id.hide_pencil_item) {
+                Preferences.setHideFab(!Preferences.isHideFab());
+                setHideFab(fab);
+                getActivity().invalidateOptionsMenu();
+                return true;
+            } else if (id == R.id.hide_arrows_item) {
+                Preferences.setHideArrows(!Preferences.isHideArrows());
+                setHideArrows(Preferences.isHideArrows());
+                getActivity().invalidateOptionsMenu();
+                return true;
+            } else if (id == R.id.loading_img_for_session_item) {
+                boolean loadImagesAutomatically1 = getLoadsImagesAutomatically();
+                setLoadsImagesAutomatically(!loadImagesAutomatically1);
+                return true;
+            } else if (id == R.id.font_size_item) {
+                showFontSizeDialog();
+                return true;
+            } else if (id == R.id.topic_style_item) {
+                showStylesDialog(App.getInstance().getPreferences());
+                return true;
+            } else if (id == R.id.multi_moderation_item) {
+                if (topic != null) {
+                    ThemeCurator.showMmodDialog(getActivity(), ThemeFragment.this, getTopic().getId());
+                }
+                return true;
+            } else if (id == R.id.save_page_item) {
+                saveHtml();
+                return true;
             }
         } catch (Exception ex) {
             AppLog.e(getContext(), ex);
@@ -711,10 +707,10 @@ public class ThemeFragment extends WebViewFragment implements BricksListDialogFr
             } else {
                 m_LastUrl = sessionHistory.getUrl();
                 m_Topic = sessionHistory.getTopic();
-                if (m_Topic != null)
+                if (m_Topic != null) {
                     m_Topic.setLastUrl(m_LastUrl);
-                if (m_Topic != null)
                     mQuickPostFragment.setTopic(m_Topic.getForumId(), m_Topic.getId(), Client.getInstance().getAuthKey());
+                }
                 try {
                     showBody(sessionHistory.getBody());
                 } catch (Exception e) {

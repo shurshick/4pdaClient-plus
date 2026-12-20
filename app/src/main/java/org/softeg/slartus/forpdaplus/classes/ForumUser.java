@@ -141,7 +141,7 @@ public class ForumUser {
 
 
         LayoutInflater inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        View layout = inflater.inflate(R.layout.reputation, null);
+        View layout = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.reputation);
 
         assert layout != null;
         TextView username_view = layout.findViewById(R.id.username_view);

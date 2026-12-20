@@ -90,7 +90,8 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     private final Handler mHandler = new Handler();
 
     private MainDrawerMenu mMainDrawerMenu;
-    private static TabDrawerMenu mTabDraweMenu;
+    private TabDrawerMenu mTabDraweMenu;
+    private static WeakReference<TabDrawerMenu> activeDrawer = new WeakReference<>(null);
     public Toolbar toolbar;
     boolean top;
     int lastTheme;
@@ -115,12 +116,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
                 statusBar.setLayoutParams(params);
             }
 
-            if (getPreferences().getBoolean("statusbarFake", false) & Build.VERSION.SDK_INT == Build.VERSION_CODES.KITKAT) {
-                if (fakeStatusBar != null) {
-                    fakeStatusBar.setVisibility(View.VISIBLE);
-                    fakeStatusBar.setLayoutParams(new RelativeLayout.LayoutParams(RelativeLayout.LayoutParams.MATCH_PARENT, statusBarHeight));
-                }
-            }
+
         }
     };
 
@@ -165,6 +161,12 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     public void onCreate(Bundle saveInstance) {
         setTheme(AppTheme.getThemeStyleResID());
         super.onCreate(saveInstance);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                navigateBack();
+            }
+        });
         Timber.plant(timberTree);
         loadPreferences(App.getInstance().getPreferences());
         if (shortUserInfo != null)
@@ -191,7 +193,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             getWindow().getDecorView()
                     .setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
 
-            if (getPreferences().getBoolean("coloredNavBar", true) && Build.VERSION.SDK_INT >= 21)
+            if (getPreferences().getBoolean("coloredNavBar", true))
                 getWindow().setNavigationBarColor(App.getInstance().getResources().getColor(AppTheme.getNavBarColor()));
 
 
@@ -199,11 +201,9 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             toolbar = findViewById(R.id.toolbar);
             appBarLayout = findViewById(R.id.appbarlayout);
             toolbarShadow = findViewById(R.id.toolbar_shadow);
-            if (Build.VERSION.SDK_INT > 20) {
-                toolbarShadow.setVisibility(View.GONE);
-                toolbar.setElevation(6);
-                appBarLayout.setElevation(6);
-            }
+            toolbarShadow.setVisibility(View.GONE);
+            toolbar.setElevation(6);
+            appBarLayout.setElevation(6);
 
             setSupportActionBar(toolbar);
             if (App.getInstance().getPreferences().getBoolean("titleMarquee", false)) {
@@ -227,10 +227,8 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             }
             statusBar = findViewById(R.id.status_bar);
             fakeStatusBar = findViewById(R.id.fakeSB);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                statusBar.setBackgroundColor(getResources().getColor(AppTheme.getStatusBarBackgroundColorResId()));
-                getWindow().getDecorView().post(setStatusBarHeight);
-            }
+            statusBar.setBackgroundColor(getResources().getColor(AppTheme.getStatusBarBackgroundColorResId()));
+            getWindow().getDecorView().post(setStatusBarHeight);
 
             NavigationView leftDrawer = findViewById(R.id.left_drawer);
             int scale = (int) getResources().getDisplayMetrics().density;
@@ -247,6 +245,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             }
 
             mTabDraweMenu = new TabDrawerMenu(this, this);
+            activeDrawer = new WeakReference<>(mTabDraweMenu);
             mMainDrawerMenu = new MainDrawerMenu(this, this);
 
             searchSettings = SearchSettingsDialogFragment.createDefaultSearchSettings();
@@ -278,6 +277,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
         mHandler.removeCallbacksAndMessages(null);
         if (mTabDraweMenu != null && mTabDraweMenu.belongsTo(this)) {
             mTabDraweMenu.dispose();
+            if (activeDrawer.get() == mTabDraweMenu) activeDrawer.clear();
             mTabDraweMenu = null;
         }
         super.onDestroy();
@@ -396,8 +396,10 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
 
         mMainDrawerMenu.close();
 
-        if (mTabDraweMenu == null)
+        if (mTabDraweMenu == null) {
             mTabDraweMenu = new TabDrawerMenu(this, this);
+            activeDrawer = new WeakReference<>(mTabDraweMenu);
+        }
         mTabDraweMenu.close();
 
         if (!top)
@@ -645,12 +647,10 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
                 fragment.onResume();
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            int[] ints = new int[2];
-            appBarLayout.getLocationOnScreen(ints);
-            if (statusBarHeight != ints[1] && ints[1] != 0)
-                setStatusBarHeight.run();
-        }
+        int[] ints = new int[2];
+        appBarLayout.getLocationOnScreen(ints);
+        if (statusBarHeight != ints[1] && ints[1] != 0)
+            setStatusBarHeight.run();
     }
 
     @Override
@@ -672,7 +672,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     }
 
     public static void addTab(String title, String url, Fragment fragment) {
-        if (activityPaused | mTabDraweMenu == null) {
+        if (activityPaused || activeDrawer.get() == null) {
             tabOnIntent = new TabItem(title, url, tabPrefix + TabsManager.getInstance().getTabIterator(), TabsManager.getInstance().getCurrentFragmentTag(), fragment);
         } else {
             addTabToList(title, url, tabPrefix + TabsManager.getInstance().getTabIterator(), fragment, true);
@@ -684,6 +684,8 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     }
 
     private static void addTabToList(String name, String url, String tag, Fragment fragment, boolean select) {
+        TabDrawerMenu drawer = activeDrawer.get();
+        if (drawer == null) return;
         TabItem item = null;
         if (TabsManager.getInstance().isContainsByUrl(url)) {
             if (select) item = TabsManager.getInstance().getTabByUrl(url);
@@ -692,12 +694,12 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
             ((GeneralFragment) fragment).setThisTab(item);
             TabsManager.getInstance().getTabItems().add(item);
             TabsManager.getInstance().plusTabIterator();
-            mTabDraweMenu.refreshAdapter();
+            drawer.refreshAdapter();
         } else {
             if (select) item = TabsManager.getInstance().getTabByTag(tag);
         }
 
-        if (select) mTabDraweMenu.selectTab(item);
+        if (select) drawer.selectTab(item);
     }
 
     public void tryRemoveTab(String tag) {
@@ -775,8 +777,7 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
         return super.dispatchKeyEvent(event);
     }
 
-    @Override
-    public void onBackPressed() {
+    private void navigateBack() {
         try {
             if (mMainDrawerMenu.isOpen()) {
                 mMainDrawerMenu.close();
@@ -818,17 +819,16 @@ public class MainActivity extends BaseActivity implements BricksListDialogFragme
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
-        switch (id) {
-            case R.id.tabs_item:
-                mTabDraweMenu.toggleOpenState();
-                return true;
-            case R.id.menu_item_forum_search:
-                SearchSettingsDialogFragment.showSearchSettingsDialog(MainActivity.this, getSearchSettings());
-                return true;
-            case R.id.exit_item:
-                android.os.Process.killProcess(android.os.Process.myPid());
-                System.exit(1);
-                return true;
+        if (id == R.id.tabs_item) {
+            mTabDraweMenu.toggleOpenState();
+            return true;
+        } else if (id == R.id.menu_item_forum_search) {
+            SearchSettingsDialogFragment.showSearchSettingsDialog(MainActivity.this, getSearchSettings());
+            return true;
+        } else if (id == R.id.exit_item) {
+            android.os.Process.killProcess(android.os.Process.myPid());
+            System.exit(1);
+            return true;
         }
 
         return super.onOptionsItemSelected(item);

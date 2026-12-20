@@ -27,17 +27,18 @@ android {
         exclude 'META-INF/NOTICE.txt'
     }
     lintOptions {
-        disable 'RestrictedApi'
+
         checkReleaseBuilds false
     }
 }
 
 dependencies {
+    implementation "com.jakewharton.timber:timber:$rootProject.timber"
     api project(':forpdaapi')
     api project(':hosthelper')
     implementation project(":core-lib")
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$rootProject.coroutines"
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
+
 }
 repositories {
     mavenCentral()

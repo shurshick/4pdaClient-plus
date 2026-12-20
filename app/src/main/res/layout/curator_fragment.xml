@@ -19,9 +19,9 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="88dp"
-        android:paddingLeft="16dp"
+        android:paddingEnd="0dp"
+        android:paddingStart="16dp"
         android:layout_alignParentBottom="true"
-        android:layout_alignParentLeft="true"
         android:layout_alignParentStart="true">
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -31,7 +31,9 @@
             android:layout_gravity="end"
             android:clickable="true"
             app:srcCompat="@drawable/auto_fix"
-            style="@style/floating_action_button" />
+            style="@style/floating_action_button"
+            android:contentDescription="@string/edit_curator"
+            android:focusable="true" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -44,16 +46,20 @@
                 android:layout_width="48dp"
                 android:layout_height="56dp"
                 android:background="@null"
-                android:layout_marginRight="4dp"
+                android:layout_marginEnd="4dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_btn_up" />
+                android:src="@drawable/ic_btn_up"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
 
             <ImageButton
                 android:layout_width="48dp"
                 android:layout_height="56dp"
                 android:layout_gravity="center"
                 android:background="@null"
-                android:src="@drawable/ic_btn_down" />
+                android:src="@drawable/ic_btn_down"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
         </LinearLayout>
 
         <LinearLayout
@@ -68,9 +74,10 @@
                 android:layout_width="48dp"
                 android:layout_height="56dp"
                 android:background="@null"
-                android:layout_marginRight="4dp"
+                android:layout_marginEnd="4dp"
                 android:layout_gravity="center"
-                android:src="?arrow_up" />
+                android:src="?arrow_up"
+                android:contentDescription="@string/scroll_up" />
 
             <ImageButton
                 android:id="@+id/btnDown"
@@ -78,7 +85,8 @@
                 android:layout_height="56dp"
                 android:layout_gravity="center"
                 android:background="@null"
-                android:src="?arrow_down" />
+                android:src="?arrow_down"
+                android:contentDescription="@string/scroll_down" />
         </LinearLayout>
     </FrameLayout>
 

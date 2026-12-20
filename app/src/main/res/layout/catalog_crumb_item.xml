@@ -6,6 +6,7 @@
     android:layout_height="wrap_content"
     android:textAppearance="?android:attr/textAppearanceMedium"
     android:gravity="center_vertical"
-    android:paddingLeft="10dp"
+    android:paddingEnd="0dp"
+    android:paddingStart="10dp"
     android:paddingTop="10dp"
     android:paddingBottom="10dp" />

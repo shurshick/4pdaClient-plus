@@ -80,7 +80,7 @@ public class ThemeQuoteEditor extends DialogFragment implements View.OnClickList
     public Dialog onCreateDialog(Bundle savedInstanceState) {
 
         LayoutInflater inflater = (LayoutInflater) getActivity().getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        View v = inflater.inflate(R.layout.quote_editor, null);
+        View v = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.quote_editor);
         assert v != null;
         txtBody = v.findViewById(R.id.txtBody);
         progressBar = v.findViewById(R.id.progressBar);
@@ -109,7 +109,24 @@ public class ThemeQuoteEditor extends DialogFragment implements View.OnClickList
     public void onActivityCreated(android.os.Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
 
-        new QuoteLoader(args.getString(QUOTE_URL_KEY)).execute();
+        loadQuote(args.getString(QUOTE_URL_KEY));
+    }
+
+    private QuoteLoader quoteLoader;
+
+    private void loadQuote(String url) {
+        if (quoteLoader != null) quoteLoader.cancel(false);
+        quoteLoader = new QuoteLoader(this, url);
+        quoteLoader.execute();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (quoteLoader != null) {
+            quoteLoader.cancel(false);
+            quoteLoader = null;
+        }
+        super.onDestroyView();
     }
 
 
@@ -130,20 +147,15 @@ public class ThemeQuoteEditor extends DialogFragment implements View.OnClickList
 
     @Override
     public void onClick(View view) {
-        switch (view.getId()) {
-            case R.id.btnAll:
-                txtBody.setText(args.getString(QUOTE_TEXT_KEY));
-                break;
-            case R.id.btnAuthor:
-                insertText(m_Author+"\n", "\n[/quote]");
-                break;
-            case R.id.btnText:
-                insertText(m_Text, "");
-                break;
-            case R.id.btnClear:
-                txtBody.setText("");
-                break;
-
+        final int selectedId = view.getId();
+        if (selectedId == R.id.btnAll) {
+            txtBody.setText(args.getString(QUOTE_TEXT_KEY));
+        } else if (selectedId == R.id.btnAuthor) {
+            insertText(m_Author+"\n", "\n[/quote]");
+        } else if (selectedId == R.id.btnText) {
+            insertText(m_Text, "");
+        } else if (selectedId == R.id.btnClear) {
+            txtBody.setText("");
         }
     }
 
@@ -171,19 +183,24 @@ public class ThemeQuoteEditor extends DialogFragment implements View.OnClickList
      * have a UI (it does not implement onCreateView), but it could also
      * have one if it wanted.
      */
-    public class QuoteLoader extends AsyncTask<String, String, Boolean> {
+    public static class QuoteLoader extends AsyncTask<String, String, Boolean> {
+        private final java.lang.ref.WeakReference<ThemeQuoteEditor> ownerRef;
+
 
 
         private final String m_QuoteUrl;
 
-        QuoteLoader(String url) {
+        QuoteLoader(ThemeQuoteEditor fragment, String url) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
             m_QuoteUrl = url;
 
         }
 
         protected void onPreExecute() {
-            progressBar.setVisibility(View.VISIBLE);
-            buttons.setVisibility(View.GONE);
+            ThemeQuoteEditor fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getDialog() == null) { cancel(false); return; }
+            fragment.progressBar.setVisibility(View.VISIBLE);
+            fragment.buttons.setVisibility(View.GONE);
         }
 
         private String m_Quote = "";
@@ -216,8 +233,10 @@ public class ThemeQuoteEditor extends DialogFragment implements View.OnClickList
         private Throwable ex;
 
         protected void onPostExecute(final Boolean success) {
+            ThemeQuoteEditor fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getDialog() == null) { return; }
             try {
-                progressBar.setVisibility(View.GONE);
+                fragment.progressBar.setVisibility(View.GONE);
             } catch (Exception ex) {
                 AppLog.e(null, ex);
             }
@@ -226,12 +245,12 @@ public class ThemeQuoteEditor extends DialogFragment implements View.OnClickList
 
             if (success) {
 
-                args.putString(QUOTE_TEXT_KEY, m_Quote);
-                txtBody.setText(m_Quote);
-                parseQuote();
-                buttons.setVisibility(View.VISIBLE);
+                fragment.args.putString(QUOTE_TEXT_KEY, m_Quote);
+                fragment.txtBody.setText(m_Quote);
+                fragment.parseQuote();
+                fragment.buttons.setVisibility(View.VISIBLE);
             } else {
-                AppLog.e(getActivity(), ex, () -> new QuoteLoader(m_QuoteUrl).execute());
+                AppLog.e(fragment.getActivity(), ex, () -> fragment.loadQuote(m_QuoteUrl));
             }
         }
     }

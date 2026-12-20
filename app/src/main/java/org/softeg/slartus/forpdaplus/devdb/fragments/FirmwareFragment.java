@@ -54,7 +54,6 @@ public class FirmwareFragment extends BaseDevDbFragment implements FLifecycleUti
             FirmwareAdapter mAdapter = new FirmwareAdapter(getActivity(), mModelList);
             mRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
             mRecyclerView.setAdapter(mAdapter);
-            mAdapter.notifyDataSetChanged();
         } else {
             /*CardView cardView = (CardView) view.findViewById(R.id.dev_db_error_message_con);
             cardView.setVisibility(View.VISIBLE);*/

@@ -13,8 +13,8 @@ import java.util.GregorianCalendar;
  * Created by slinkin on 26.08.13.
  */
 public class Functions {
-    public static SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
-    public static SimpleDateFormat parseDateTimeFormat = new SimpleDateFormat("dd.MM.yyyy, HH:mm");
+    public static SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy", java.util.Locale.ROOT);
+    public static SimpleDateFormat parseDateTimeFormat = new SimpleDateFormat("dd.MM.yyyy, HH:mm", java.util.Locale.ROOT);
 
     public static Boolean isWebviewAllowJavascriptInterface() {
 

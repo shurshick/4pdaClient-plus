@@ -207,7 +207,7 @@ public class SearchSettingsDialogFragment extends DialogFragment {
         assert activity != null;
         LayoutInflater inflater = (LayoutInflater) activity.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         assert inflater != null;
-        View view = inflater.inflate(R.layout.search_settings_fragment, null);
+        View view = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.search_settings_fragment);
         assert view != null;
         query_edit = view.findViewById(R.id.query_edit);
         username_edit = view.findViewById(R.id.username_edit);

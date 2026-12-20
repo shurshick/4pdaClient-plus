@@ -27,7 +27,6 @@ import java.io.ObjectStreamClass;
 import java.io.InvalidClassException;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.lang.reflect.Field;
 import java.net.HttpCookie;
 
 /**
@@ -43,10 +42,6 @@ public class SerializableHttpCookie implements Serializable {
 
     private transient HttpCookie cookie;
 
-    // Workaround httpOnly: The httpOnly attribute is not accessible so when we
-    // serialize and deserialize the cookie it not preserve the same value. We
-    // need to access it using reflection
-    private Field fieldHttpOnly;
 
     public SerializableHttpCookie() {
     }
@@ -90,34 +85,12 @@ public class SerializableHttpCookie implements Serializable {
         }
     }
 
-    // Workaround httpOnly (getter)
     private boolean getHttpOnly() {
-        try {
-            initFieldHttpOnly();
-            return (boolean) fieldHttpOnly.get(cookie);
-        } catch (Exception e) {
-            // NoSuchFieldException || IllegalAccessException ||
-            // IllegalArgumentException
-            Log.w(TAG, e);
-        }
-        return false;
+        return android.os.Build.VERSION.SDK_INT >= 24 && cookie.isHttpOnly();
     }
 
-    // Workaround httpOnly (setter)
     private void setHttpOnly(boolean httpOnly) {
-        try {
-            initFieldHttpOnly();
-            fieldHttpOnly.set(cookie, httpOnly);
-        } catch (Exception e) {
-            // NoSuchFieldException || IllegalAccessException ||
-            // IllegalArgumentException
-            Log.w(TAG, e);
-        }
-    }
-
-    private void initFieldHttpOnly() throws NoSuchFieldException {
-        fieldHttpOnly = cookie.getClass().getDeclaredField("httpOnly");
-        fieldHttpOnly.setAccessible(true);
+        if (android.os.Build.VERSION.SDK_INT >= 24) cookie.setHttpOnly(httpOnly);
     }
 
     private void writeObject(ObjectOutputStream out) throws IOException {

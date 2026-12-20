@@ -34,5 +34,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
         android:id="@+id/txtPath"
-        android:inputType="text" />
+        android:inputType="text"
+        android:importantForAutofill="no"
+        android:hint="@string/choose_directory_path" />
 </LinearLayout>

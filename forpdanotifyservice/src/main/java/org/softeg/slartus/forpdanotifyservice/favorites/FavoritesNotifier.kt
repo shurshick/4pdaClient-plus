@@ -28,7 +28,7 @@ class FavoritesNotifier(context: Context?) : NotifierBase(context) {
 
     override fun checkUpdates() {
         try {
-            Log.i(TAG, "checkFavorites.start")
+            timber.log.Timber.tag(TAG ?: "FavoritesNotifier").i("%s", "checkFavorites.start")
             if (!isUse(context)) return
             loadCookiesPath() ?: return
 
@@ -37,9 +37,9 @@ class FavoritesNotifier(context: Context?) : NotifierBase(context) {
 
             val hasNewUnread = hasNewUnreadTopic(unreadTopics)
             updateNotification(context, unreadTopics, hasNewUnread)
-            Log.i(TAG, "checkFavorites.end")
+            timber.log.Timber.tag(TAG ?: "FavoritesNotifier").i("%s", "checkFavorites.end")
         } catch (throwable: Throwable) {
-            Log.e(TAG, throwable.toString())
+            timber.log.Timber.tag(TAG ?: "FavoritesNotifier").e("%s", throwable.toString())
         } finally {
             // restartTaskStatic(context, true)
         }
@@ -79,14 +79,14 @@ class FavoritesNotifier(context: Context?) : NotifierBase(context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager?
             alarm?.cancel(getAlarmPendingIntent(context, 0))
         } catch (ex: Throwable) {
-            Log.e(TAG, ex.toString())
+            timber.log.Timber.tag(TAG ?: "FavoritesNotifier").e("%s", ex.toString())
         }
     }
 
     private fun updateNotification(context: Context, unreadTopics: List<FavTopic>, hasNewUnread: Boolean) {
-        Log.i(TAG, "favotires sendNotify")
+        timber.log.Timber.tag(TAG ?: "FavoritesNotifier").i("%s", "favotires sendNotify")
         if (hasNewUnread) {
-            Log.i(TAG, "favotires notify!")
+            timber.log.Timber.tag(TAG ?: "FavoritesNotifier").i("%s", "favotires notify!")
             var message = "Избранное (" + unreadTopics.size + ")"
             if (unreadTopics.size == 1) {
                 message = String.format("%s ответил в тему \"%s\", на которую вы подписаны",
@@ -122,18 +122,14 @@ class FavoritesNotifier(context: Context?) : NotifierBase(context) {
 
         private fun restartTaskStatic(context: Context, useTimeOut: Boolean) {
             val timeOut = loadTimeOut(context, TIME_OUT_KEY)
-            Log.i(TAG, "checkFavorites.TimeOut: $timeOut")
+            timber.log.Timber.tag(TAG ?: "FavoritesNotifier").i("%s", "checkFavorites.TimeOut: $timeOut")
             val pendingIntent = getAlarmPendingIntent(context, PendingIntent.FLAG_CANCEL_CURRENT)
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager?
 
             alarm?.cancel(pendingIntent)
             val wakeUpTime = SystemClock.elapsedRealtime() + if (useTimeOut) (timeOut * 60000).toLong() else 0L
 
-            if (android.os.Build.VERSION.SDK_INT < 31 || alarm?.canScheduleExactAlarms() == true) {
-                alarm?.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent)
-            } else {
-                alarm?.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent)
-            }
+            alarm?.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent)
         }
 
         @JvmStatic

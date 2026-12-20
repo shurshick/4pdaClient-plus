@@ -63,7 +63,6 @@ public class ReviewsFragment extends BaseDevDbFragment implements FLifecycleUtil
             ReviewsAdapter mAdapter = new ReviewsAdapter(getActivity(), mModelList, ImageLoader.getInstance());
             mRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
             mRecyclerView.setAdapter(mAdapter);
-            mAdapter.notifyDataSetChanged();
         } else {
             /*CardView cardView = (CardView) view.findViewById(R.id.dev_db_error_message_con);
             cardView.setVisibility(View.VISIBLE);*/

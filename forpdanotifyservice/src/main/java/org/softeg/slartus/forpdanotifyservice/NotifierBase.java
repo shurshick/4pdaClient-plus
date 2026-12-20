@@ -118,8 +118,7 @@ public abstract class NotifierBase {
     }
 
     private static int getNotificationIcon() {
-        boolean whiteIcon = Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP;
-        return whiteIcon ? R.drawable.notify_icon : R.drawable.icon_mat;
+        return R.drawable.notify_icon;
     }
 
     public static void sendNotify(Context context,

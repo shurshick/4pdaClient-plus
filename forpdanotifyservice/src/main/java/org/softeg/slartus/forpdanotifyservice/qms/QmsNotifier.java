@@ -61,7 +61,7 @@ public class QmsNotifier extends NotifierBase {
 
     public void checkUpdates() {
         try {
-            Log.i(TAG, "checkQms.start");
+            timber.log.Timber.tag(TAG).i("%s", "checkQms.start");
             if (!isUse(getContext()))
                 return;
 
@@ -89,10 +89,10 @@ public class QmsNotifier extends NotifierBase {
             getContext().sendBroadcast(intent);
 
 
-            Log.i(TAG, "checkQms.end");
+            timber.log.Timber.tag(TAG).i("%s", "checkQms.end");
 
         } catch (Throwable throwable) {
-            Log.e(TAG, throwable.toString());
+            timber.log.Timber.tag(TAG).e("%s", throwable.toString());
         } finally {
             restartTaskStatic(getContext(), true);
         }
@@ -248,7 +248,7 @@ public class QmsNotifier extends NotifierBase {
         }
 
         timeOut = Math.min(timeOut, adaptiveTimeOut);
-        Log.i(TAG, "checkQms.TimeOut: " + timeOut);
+        timber.log.Timber.tag(TAG).i("%s%s", "checkQms.TimeOut: ", timeOut);
 
 
         PendingIntent pendingIntent = getAlarmPendingIntent(context, PendingIntent.FLAG_CANCEL_CURRENT);
@@ -257,11 +257,7 @@ public class QmsNotifier extends NotifierBase {
         if (alarm != null) {
             alarm.cancel(pendingIntent);
             long wakeUpTime = SystemClock.elapsedRealtime() + (useTimeOut ? ((long) (timeOut * 60000)) : 0L);
-            if (android.os.Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()) {
-                alarm.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent);
-            } else {
-                alarm.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent);
-            }
+            alarm.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, wakeUpTime, pendingIntent);
         }
     }
 
@@ -283,7 +279,7 @@ public class QmsNotifier extends NotifierBase {
             if (alarm != null)
                 alarm.cancel(getAlarmPendingIntent(context, 0));
         } catch (Throwable ex) {
-            Log.e(TAG, ex.toString());
+            timber.log.Timber.tag(TAG).e("%s", ex.toString());
         }
     }
 
@@ -291,11 +287,11 @@ public class QmsNotifier extends NotifierBase {
 
 
     private static void sendNotify(Context context, ArrayList<QmsUser> mails, boolean hasUnreadMessage) {
-        Log.i(TAG, "qms sendNotify");
+        timber.log.Timber.tag(TAG).i("%s", "qms sendNotify");
 
         int unreadMessagesCount = QmsUsers.unreadMessageUsersCount(mails);
         if (hasUnreadMessage) {
-            Log.i(TAG, "notify!");
+            timber.log.Timber.tag(TAG).i("%s", "notify!");
             String url = "https://"+ HostHelper.getHost() +"/forum/index.php?act=qms";
 
             if (unreadMessagesCount == 1)// если новые сообщения только с одним пользователем

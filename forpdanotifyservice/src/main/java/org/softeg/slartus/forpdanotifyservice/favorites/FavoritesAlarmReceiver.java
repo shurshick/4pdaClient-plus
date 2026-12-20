@@ -14,7 +14,7 @@ public class FavoritesAlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(final Context context, Intent intent) {
         if("FAVORITES_ALARM".equals(intent.getAction())) {
-            Log.i(DEBUG_TAG, DEBUG_TAG + ".onReceive");
+            timber.log.Timber.tag(DEBUG_TAG).i("%s%s", DEBUG_TAG, ".onReceive");
             Thread thread = new Thread(new Runnable() {
                 @Override
                 public void run() {

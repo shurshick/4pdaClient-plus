@@ -6,7 +6,7 @@
         android:icon="@drawable/ic_search"
         android:title="@string/menu_topic_attachments_filter"
         app:actionViewClass="android.widget.SearchView"
-        app:showAsAction="withText|always"
+        app:showAsAction="withText|ifRoom"
         android:orderInCategory="0"
         />
     <item

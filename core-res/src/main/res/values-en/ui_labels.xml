@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessories_label">Accessories</string>
+    <string name="advanced_options">Advanced options</string>
+    <string name="attachment_count_initial">0</string>
+    <string name="captcha_image">Captcha</string>
+    <string name="choose_directory_path">Directory path</string>
+    <string name="clear_message">Clear message</string>
+    <string name="clear_subject">Clear subject</string>
+    <string name="close_all_tabs">Close all</string>
+    <string name="close_search">Close search</string>
+    <string name="close_tab">Close tab</string>
+    <string name="device_label">Device</string>
+    <string name="edit_curator">Edit topic header</string>
+    <string name="load_more">Load more</string>
+    <string name="loading_ellipsis">Loading…</string>
+    <string name="next_match">Next match</string>
+    <string name="pinned_topic">Pinned topic</string>
+    <string name="previous_match">Previous match</string>
+    <string name="quote_text">Quote text</string>
+    <string name="scroll_down">Scroll down</string>
+    <string name="scroll_up">Scroll up</string>
+    <string name="search_text">Search text</string>
+    <string name="write_comment">Write comment</string>
+    <string name="write_post">Write post</string>
+    <string name="truncated_path">…%1$s</string>
+    <string name="price_rubles">%1$s ₽</string>
+</resources>

@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public class Functions {
 
 
-    private static final SimpleDateFormat fullDateTimeFormat = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
+    private static final SimpleDateFormat fullDateTimeFormat = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale.ROOT);
 
 
     public static Boolean isWebviewAllowJavascriptInterface() {
@@ -75,11 +75,11 @@ public class Functions {
         if (bytes < 1000)
             return bytes + "Б";
         if (bytes < 1000 * 1024)
-            return String.format("%.1fКб", (float) bytes / 1024);
+            return String.format(java.util.Locale.getDefault(), "%.1fКб", (float) bytes / 1024);
         if (bytes < 1000 * 1024 * 1024)
-            return String.format("%.1fМб", (float) bytes / 1024 / 1024);
+            return String.format(java.util.Locale.getDefault(), "%.1fМб", (float) bytes / 1024 / 1024);
 
-        return String.format("%.1fГб", (float) bytes / 1024 / 1024 / 1024);
+        return String.format(java.util.Locale.getDefault(), "%.1fГб", (float) bytes / 1024 / 1024 / 1024);
     }
 
     public static int getUniqueDateInt() {

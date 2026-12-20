@@ -36,7 +36,7 @@ public class BBCodesAndSmilesQuickView extends  BaseQuickView{
     private BaseQuickView mEmoticsQuickView;
     @Override
     View createView() {
-        View v= LayoutInflater.from(getContext()).inflate(R.layout.codes_smiles_view_layout,null);
+        View v= LayoutInflater.from(getContext()).inflate(R.layout.codes_smiles_view_layout,this,false);
         assert v != null;
         v.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 

@@ -18,7 +18,7 @@
         android:textSize="16sp"
         style="?list_text_general_color"
         android:textStyle="bold"
-        android:layout_gravity="left|center_vertical"
+        android:layout_gravity="start|center_vertical"
         tools:text="Apple iPhone 6S Plus Apple iPhone 6S Plus Apple iPhone 6S Plus" />
 
     <RelativeLayout
@@ -36,7 +36,8 @@
             android:ellipsize="end"
             android:singleLine="true"
             android:textSize="14sp"
-            android:layout_centerVertical="true" />
+            android:layout_centerVertical="true"
+            android:layout_toStartOf="@id/devDbDiscussionDate" />
 
         <TextView
             android:id="@+id/devDbDiscussionDate"
@@ -44,10 +45,9 @@
             android:layout_height="wrap_content"
             style="?list_text_second_color"
             android:singleLine="true"
-            android:layout_gravity="right"
+            android:layout_gravity="end"
             android:textSize="14sp"
             android:layout_centerVertical="true"
-            android:layout_alignParentRight="true"
             android:layout_alignParentEnd="true"
             tools:ignore="SmallSp"
             tools:text="20.12.1985 12:35" />

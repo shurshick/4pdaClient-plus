@@ -223,7 +223,7 @@ public abstract class BrickFragmentListBase extends BrickFragmentBase
             }
         } catch (Throwable ex) {
 
-            android.util.Log.e("TAG", ex.toString());
+            timber.log.Timber.tag("TAG").e("%s", ex.toString());
         }
     }
 

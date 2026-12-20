@@ -25,7 +25,8 @@
                 android:layout_gravity="center_horizontal"
                 android:adjustViewBounds="true"
                 android:scaleType="fitCenter"
-                android:src="@drawable/save_ratio" />
+                android:src="@drawable/save_ratio"
+                android:contentDescription="@null" />
 
             <org.softeg.slartus.forpdaplus.classes.common.ResizeImageView
                 android:id="@+id/imageImage"
@@ -88,7 +89,8 @@
                     style="?news_text_second_color"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingRight="8dp"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="8dp"
                     android:textSize="14sp"
                     tools:text="1.08.14"
                     />
@@ -98,7 +100,8 @@
                     style="?news_text_second_color"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingRight="8dp"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="8dp"
                     android:textSize="14sp"
                     tools:text="News" />
 
@@ -107,8 +110,8 @@
                     style="?news_text_second_color"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="right"
-                    android:gravity="right"
+                    android:layout_gravity="end"
+                    android:gravity="end"
                     android:textSize="14sp"
                     tools:text="1" />
             </LinearLayout>
@@ -143,9 +146,4 @@
         android:layout_gravity="bottom"
         android:layout_marginBottom="2dp" />
 
-    <LinearLayout
-        android:layout_width="fill_parent"
-        android:layout_height="fill_parent"
-        android:layout_marginBottom="4dp"
-        android:orientation="vertical" />
 </FrameLayout>

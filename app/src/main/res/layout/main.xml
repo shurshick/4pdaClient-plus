@@ -94,12 +94,12 @@
                 android:id="@+id/closeAll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Закрыть все"
+                android:text="@string/close_all_tabs"
                 android:layout_alignParentBottom="true"
-                android:gravity="left|center_vertical"
+                android:gravity="start|center_vertical"
                 android:background="?attr/selectableItemBackground"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp" />
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp" />
         </RelativeLayout>
     </androidx.drawerlayout.widget.DrawerLayout>
 

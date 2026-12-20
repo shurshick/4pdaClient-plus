@@ -28,5 +28,6 @@
         android:layout_height="wrap_content"
         android:id="@+id/editText2"
         android:inputType="text"
-        android:hint="@string/curator_actions_url_hint" />
+        android:hint="@string/curator_actions_url_hint"
+        android:importantForAutofill="no" />
 </LinearLayout>

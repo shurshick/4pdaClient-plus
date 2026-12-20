@@ -94,19 +94,12 @@ public class BbCodesQuickView extends BaseQuickView {
             sb.append("<a style=\"text-decoration: none;\" href=\"")
                     .append(key).append("\">")
                     .append("<img style=\"display: inline-block;padding: 0.75rem;width: 1.5rem;height: 1.5rem;\" src=\"")
-                    .append(path).append(key.toLowerCase()).append(".svg\" />").append("</a> ");
+                    .append(path).append(key.toLowerCase(java.util.Locale.ROOT)).append(".svg\" />").append("</a> ");
         }
 
         sb.append("</body></html>");
         webView.setWebViewClient(new MyWebViewClient());
         webView.loadDataWithBaseURL("https://"+ HostHelper.getHost() +"/forum/", sb.toString(), "text/html", "UTF-8", null);
-        webView.setOnTouchListener((view, motionEvent) -> {
-            if (motionEvent.getAction() == MotionEvent.ACTION_DOWN) {
-//                    getSelectionStart() = getEditor().getSelectionStart();
-//                    getSelectionEnd() = getEditor().getSelectionEnd();
-            }
-            return false;
-        });
     }
 
     public class MyWebViewClient extends WebViewClient {

@@ -72,7 +72,7 @@ class QmsThreadSelectableViewHolder(
         with(binding) {
             titleTextView.text = item.title
             messagesCountTextView.text = totalTextFormat.format(item.messagesCount)
-            newMessagesCountTextView.text = item.newMessagesCount.toString()
+            newMessagesCountTextView.text = String.format(java.util.Locale.getDefault(), "%d", item.newMessagesCount)
             newMessagesCountTextView.isVisible = item.newMessagesCount > 0
             selectedCheckBox.isChecked = item.selected
             dateTextView.text = item.lastMessageDate

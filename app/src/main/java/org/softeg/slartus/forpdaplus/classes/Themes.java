@@ -33,7 +33,7 @@ public class Themes extends ArrayList<ExtTopic> {
     }
 
     public ExtTopic findByTitle(String title) {
-        title = title.toLowerCase().replace(" ", "");
+        title = title.toLowerCase(java.util.Locale.ROOT).replace(" ", "");
         for (int i = 0; i < size(); i++) {
             ExtTopic topic = get(i);
             if (topic.getTitle().replace(" ", "").equalsIgnoreCase(title))

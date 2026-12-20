@@ -26,6 +26,8 @@ import java.net.SocketTimeoutException;
 import ru.slartus.http.HttpException;
 import ru.softeg.slartus.common.api.exceptions.CheckHumanityException;
 
+// TimberTree delegates exceptions here. Log directly to avoid re-entering the tree.
+@android.annotation.SuppressLint("LogNotTimber")
 public final class AppLog {
 
     private static final String TAG = "AppLog";

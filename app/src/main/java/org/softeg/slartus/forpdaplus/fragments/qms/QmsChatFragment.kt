@@ -287,16 +287,11 @@ class QmsChatFragment : WebViewFragment() {
                     Toast.makeText(activity, "Не могу прикрепить файл", Toast.LENGTH_SHORT).show()
 
             } else if (requestCode == FILECHOOSER_RESULTCODE) {
-                val attachFilePath =
-                    org.softeg.slartus.forpdacommon.FileUtils.getRealPathFromURI(context, uri)
-                val cssData = org.softeg.slartus.forpdacommon.FileUtils.readFileText(attachFilePath)
+                val cssData = org.softeg.slartus.forpdacommon.FileUtils.readFileText(context, uri)
                     .replace("\\", "\\\\")
                     .replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n")
                     .replace("\r", "")
-                if (Build.VERSION.SDK_INT < 19)
-                    wvChat?.loadUrl("javascript:window['HtmlInParseLessContent']('$cssData');")
-                else
-                    wvChat?.evaluateJavascript(
+                wvChat?.evaluateJavascript(
                         "window['HtmlInParseLessContent']('$cssData')"
                     ) {
 
@@ -832,10 +827,8 @@ class QmsChatFragment : WebViewFragment() {
             val intent = Intent(Intent.ACTION_GET_CONTENT)
             intent.type = "*/*"
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             intent.addCategory(Intent.CATEGORY_OPENABLE)
 
             startActivityForResult(intent, MY_INTENT_CLICK)
@@ -854,7 +847,7 @@ class QmsChatFragment : WebViewFragment() {
     }
 
     private fun refreshAttachmentsInfo() {
-        btnAttachments?.text = attachList.size.toString()
+        btnAttachments?.text = String.format(java.util.Locale.getDefault(), "%d", attachList.size)
     }
 
     companion object {

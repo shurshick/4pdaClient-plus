@@ -144,14 +144,14 @@ public class NoteFragment extends GeneralFragment {
                         TableLayout.LayoutParams rowparams, TableRow.LayoutParams textviewparams) {
         TableRow row = new TableRow(getContext());
 
-        TextView textView = createFirtsTextView();
+        TextView textView = createFirtsTextView(row);
         textView.setText(title);
         row.addView(textView, textviewparams);
         infoTable.addView(row, rowparams);
 
         row = new TableRow(getContext());
 
-        TextView textView2 = createSecondTextView();
+        TextView textView2 = createSecondTextView(row);
         textView2.setText(Html.fromHtml(text));
         textView2.setEllipsize(null);
         textView2.setOnClickListener(view -> {
@@ -187,12 +187,12 @@ public class NoteFragment extends GeneralFragment {
         return htmlBuilder.getHtml().toString();
     }
 
-    private TextView createFirtsTextView() {
-        return (TextView) getMainActivity().getLayoutInflater().inflate(R.layout.note_first_textview, null);
+    private TextView createFirtsTextView(TableRow row) {
+        return (TextView) getMainActivity().getLayoutInflater().inflate(R.layout.note_first_textview, row, false);
     }
 
-    private TextView createSecondTextView() {
-        return (TextView) getMainActivity().getLayoutInflater().inflate(R.layout.note_second_textview, null);
+    private TextView createSecondTextView(TableRow row) {
+        return (TextView) getMainActivity().getLayoutInflater().inflate(R.layout.note_second_textview, row, false);
     }
 
     private static class LoadPageTask extends AsyncTask<String, String, Note> {

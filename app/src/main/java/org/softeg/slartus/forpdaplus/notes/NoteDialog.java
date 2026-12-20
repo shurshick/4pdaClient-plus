@@ -26,7 +26,7 @@ public class NoteDialog {
                                   final String title, final String body, final String url, final CharSequence topicId, final String topic,
                                   final String postId, final String userId, final String user) {
         LayoutInflater inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        View view = inflater.inflate(R.layout.note_new, null);
+        View view = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.note_new);
 
         final EditText etTitle = view.findViewById(R.id.title);
         etTitle.setText(title);

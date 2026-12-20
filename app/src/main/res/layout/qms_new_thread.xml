@@ -16,10 +16,11 @@
             style="?edit_text"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:capitalize="sentences"
             android:hint="@string/to_whom"
             android:padding="16dp"
-            android:singleLine="true">
+            android:singleLine="true"
+            android:inputType="text|textCapSentences"
+            android:importantForAutofill="no">
 
             <requestFocus />
         </EditText>
@@ -29,12 +30,12 @@
             style="?edit_text"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-
-            android:capitalize="sentences"
             android:hint="@string/enter_subject"
             android:padding="16dp"
             android:singleLine="true"
-            android:textCursorDrawable="@null">
+            android:textCursorDrawable="@null"
+            android:inputType="text|textCapSentences"
+            android:importantForAutofill="no">
 
             <requestFocus />
         </EditText>
@@ -49,13 +50,14 @@
             style="?edit_text"
             android:layout_width="fill_parent"
             android:layout_height="fill_parent"
-            android:capitalize="sentences"
             android:gravity="top"
             android:hint="@string/enter_message"
             android:minLines="10"
             android:padding="16dp"
             android:scrollHorizontally="false"
-            android:singleLine="false">
+            android:singleLine="false"
+            android:inputType="text|textCapSentences|textMultiLine"
+            android:importantForAutofill="no">
 
             <requestFocus />
         </EditText>
@@ -92,7 +94,7 @@
                 android:textColor="@color/accentGray"
                 android:textStyle="bold"
                 android:text="@string/send"
-                android:layout_marginLeft="4dp" />
+                android:layout_marginStart="4dp" />
         </LinearLayout>
 
         <LinearLayout

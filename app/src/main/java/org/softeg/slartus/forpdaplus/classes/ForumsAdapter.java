@@ -50,7 +50,7 @@ public class ForumsAdapter extends ArrayAdapter<CheckableForumItem> {
 
         View rowView = convertView;
         if (rowView == null) {
-            rowView = m_Inflater.inflate(R.layout.search_forum_item, null);
+            rowView = m_Inflater.inflate(R.layout.search_forum_item, parent, false);
             holder = new ViewHolder();
             assert rowView != null;
             rowView.setClickable(false);

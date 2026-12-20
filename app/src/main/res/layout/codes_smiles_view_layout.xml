@@ -4,18 +4,18 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
-    android:background="#0c0c0c">
+    android:baselineAligned="false">
 
     <LinearLayout
         android:id="@+id/first_frame_layout"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="match_parent"
         android:orientation="horizontal"
         android:layout_weight="1" />
 
     <LinearLayout
         android:id="@+id/second_frame_layout"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="match_parent"
         android:orientation="horizontal"
         android:layout_weight="1" />

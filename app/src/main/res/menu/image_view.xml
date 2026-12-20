@@ -11,7 +11,7 @@
         android:id="@+id/download"
         android:icon="@drawable/download_white"
         android:title="@string/menu_image_view_download"
-        app:showAsAction="always" />
+        app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/close"

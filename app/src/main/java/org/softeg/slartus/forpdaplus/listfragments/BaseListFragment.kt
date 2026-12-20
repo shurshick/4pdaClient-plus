@@ -204,7 +204,7 @@ abstract class BaseListFragment : BaseBrickFragment(), AdapterView.OnItemClickLi
                 setEmptyText(App.getContext().getString(R.string.no_data))
             }
         } catch (ignore: Throwable) {
-            android.util.Log.e("TAG", ignore.toString())
+            timber.log.Timber.tag("TAG").e("%s", ignore.toString())
         }
 
     }

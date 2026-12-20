@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- This action is explicitly enabled by the user in the tab drawer settings. -->
     <item
         android:id="@+id/tabs_item"
         android:icon="@drawable/checkbox_multiple_blank_outline"
         android:orderInCategory="1"
         android:title="@string/menu_main_tabs"
         android:visible="false"
-        app:showAsAction="always" />
+        app:showAsAction="always"
+        tools:ignore="AlwaysShowAction" />
 
     <item
         android:id="@id/menu_item_forum_search"

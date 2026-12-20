@@ -77,8 +77,7 @@ public class WebViewExternals {
         getWebView().setKeepScreenOn(m_KeepScreenOn);
         getWebView().getSettings().setBuiltInZoomControls(false);
 
-        if(Build.VERSION.SDK_INT<18)
-            getWebView().getSettings().setPluginState(WebSettings.PluginState.ON);
+
     }
 
     public void loadPreferences(SharedPreferences prefs) {

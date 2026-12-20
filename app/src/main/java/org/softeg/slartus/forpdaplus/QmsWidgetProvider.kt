@@ -70,7 +70,7 @@ class QmsWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.progress_view, View.GONE)
                 appWidgetManager.updateAppWidget(appWidgetId, views)
 
-                Log.e("QmsWidgetProvider", it.toString())
+                timber.log.Timber.tag("QmsWidgetProvider").e("%s", it.toString())
                 it.printStackTrace()
             }.onSuccess {
                 views.setViewVisibility(R.id.progress_view, View.GONE)

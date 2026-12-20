@@ -218,7 +218,7 @@ public class Post {
         final String[] text = {""};
 
         LayoutInflater inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        View layout = inflater.inflate(R.layout.claim, null);
+        View layout = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.claim);
 
 
         assert layout != null;

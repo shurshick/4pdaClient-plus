@@ -72,7 +72,7 @@ public class MainDrawerMenu implements NavigationView.OnNavigationItemSelectedLi
         DrawerLayout.LayoutParams params = (DrawerLayout.LayoutParams) mDrawer.getLayoutParams();
         params.width = (int) dpWidth;
         if ("right".equals(Preferences.System.getDrawerMenuPosition())) {
-            params.gravity = Gravity.RIGHT;
+            params.gravity = GravityCompat.END;
             mDrawerLayout.setDrawerShadow(R.drawable.drawer_shadow_end, GravityCompat.END);
         } else {
             mDrawerLayout.setDrawerShadow(R.drawable.drawer_shadow_start, GravityCompat.START);

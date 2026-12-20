@@ -169,11 +169,11 @@ public class ExtColor {
         try {
             return Color.parseColor(colorString);
         } catch (Exception ex) {
-            Log.e("ExtColor", ex.toString());
+            timber.log.Timber.tag("ExtColor").e("%s", ex.toString());
         }
 
         HashMap<String, String> colornames = getColorNames();
-        return Color.parseColor(colornames.get(colorString.toLowerCase()));
+        return Color.parseColor(colornames.get(colorString.toLowerCase(java.util.Locale.ROOT)));
     }
 
     public static String encodeRGB(int color) {

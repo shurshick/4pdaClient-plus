@@ -1,9 +1,7 @@
 package org.softeg.slartus.forpdacommon;
 
 import android.content.Context;
-import android.database.Cursor;
 import android.net.Uri;
-import android.provider.MediaStore;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -14,29 +12,24 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 public class FileUtils {
-    public static String getRealPathFromURI(Context context, Uri contentUri) {
-        if (!contentUri.toString().startsWith("content://"))
-            return contentUri.getPath();
-
-        // can post image
-        String[] filePathColumn = {MediaStore.Images.Media.DATA};
-        Cursor cursor = context.getContentResolver().query(contentUri,
-                filePathColumn, // Which columns to return
-                null,       // WHERE clause; which rows to return (all rows)
-                null,       // WHERE clause selection arguments (none)
-                null); // Order-by clause (ascending by name)
-        assert cursor != null;
-        int column_index = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATA);
-        cursor.moveToFirst();
-
-        return cursor.getString(column_index);
+    public static String readFileText(Context context, Uri uri) {
+        StringBuilder text = new StringBuilder();
+        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+            if (input == null) return "";
+            try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) text.append(line).append('\n');
+            }
+        } catch (IOException | SecurityException ex) {
+            android.util.Log.w("FileUtils", "Could not read selected text file", ex);
+        }
+        return text.toString();
     }
 
     public static String readFileText(String filePath) {
         StringBuilder text = new StringBuilder();
 
-        try {
-            BufferedReader br = new BufferedReader(new FileReader(filePath));
+        try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
             String line;
 
             while ((line = br.readLine()) != null) {

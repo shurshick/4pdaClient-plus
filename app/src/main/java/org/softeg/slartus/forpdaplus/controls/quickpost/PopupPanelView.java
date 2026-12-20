@@ -59,7 +59,7 @@ public class PopupPanelView {
 
     public void createView(LayoutInflater inflater, ImageButton advanced_button, EditText editText) {
 
-        popUpView = inflater.inflate(R.layout.quick_post_tabs_fragment, null);
+        popUpView = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.quick_post_tabs_fragment);
 
         assert popUpView != null;
         mViewPager = popUpView.findViewById(R.id.pager1);
@@ -227,7 +227,7 @@ public class PopupPanelView {
                 if (item.getBaseQuickView() != null)
                     item.getBaseQuickView().onDestroy();
         } catch (Throwable ex) {
-            Log.e("PopupPanelView", ex.toString());
+            timber.log.Timber.tag("PopupPanelView").e("%s", ex.toString());
         }
     }
 
@@ -239,7 +239,7 @@ public class PopupPanelView {
                 if (item.getBaseQuickView() != null)
                     item.getBaseQuickView().onPause();
         } catch (Throwable ex) {
-            Log.e("PopupPanelView", ex.toString());
+            timber.log.Timber.tag("PopupPanelView").e("%s", ex.toString());
         }
     }
 
@@ -250,7 +250,7 @@ public class PopupPanelView {
                 if (item.getBaseQuickView() != null)
                     item.getBaseQuickView().onResume();
         } catch (Throwable ex) {
-            Log.e("PopupPanelView", ex.toString());
+            timber.log.Timber.tag("PopupPanelView").e("%s", ex.toString());
         }
     }
 

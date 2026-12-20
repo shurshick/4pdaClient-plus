@@ -10,9 +10,9 @@ import java.util.GregorianCalendar;
  * Created by slartus on 20.02.14.
  */
 public class DateTimeExternals {
-    private static final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
-    private static final SimpleDateFormat dateTimeFormat = new SimpleDateFormat("dd.MM.yyyy в HH:mm");
-    private static final SimpleDateFormat parseDateTimeFormat = new SimpleDateFormat("dd.MM.yyyy, HH:mm");
+    private static final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy", java.util.Locale.ROOT);
+    private static final SimpleDateFormat dateTimeFormat = new SimpleDateFormat("dd.MM.yyyy в HH:mm", java.util.Locale.ROOT);
+    private static final SimpleDateFormat parseDateTimeFormat = new SimpleDateFormat("dd.MM.yyyy, HH:mm", java.util.Locale.ROOT);
 
     /**
      * Сегодня в формате dd.MM.yyyy

@@ -17,8 +17,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:foreground="?android:attr/selectableItemBackground">
+                android:layout_marginTop="4dp">
 
                 <EditText
                     android:id="@+id/username_edit"
@@ -28,15 +27,15 @@
                     android:inputType="textPersonName"
                     android:minWidth="250dp"
                     android:scrollHorizontally="true"
-                    android:singleLine="true"/>
+                    android:singleLine="true"
+                    android:autofillHints="username" />
 
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:foreground="?android:attr/selectableItemBackground">
+                android:layout_marginTop="4dp">
 
                 <EditText
                     android:id="@+id/password_edit"
@@ -47,7 +46,8 @@
                     android:inputType="textPassword"
                     android:minWidth="250dp"
                     android:scrollHorizontally="true"
-                    android:singleLine="true"/>
+                    android:singleLine="true"
+                    android:autofillHints="password" />
 
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -57,14 +57,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:contentDescription="капча"
+                android:contentDescription="@string/captcha_image"
                 android:minHeight="150dp"/>
 
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:foreground="?android:attr/selectableItemBackground">
+                android:layout_marginTop="4dp">
 
                 <EditText
                     android:id="@+id/cap_value_ed"
@@ -74,7 +73,8 @@
                     android:inputType="number"
                     android:minWidth="250dp"
                     android:scrollHorizontally="true"
-                    android:singleLine="true"/>
+                    android:singleLine="true"
+                    android:importantForAutofill="no" />
 
             </com.google.android.material.textfield.TextInputLayout>
 

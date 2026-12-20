@@ -40,7 +40,6 @@ public class ParentFragment extends GeneralFragment {
     private String m_Title;
 
     private ViewPager viewPager;
-    private MaterialDialog dialog;
     private DevDbViewPagerAdapter adapter;
     private TabLayout tabLayout;
 
@@ -69,7 +68,6 @@ public class ParentFragment extends GeneralFragment {
         MainActivity.addTab(deviceId + " more", newInstance(args));
     }
 
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
     @Override
     public void onCreate(Bundle savedInstanceState) {
 //        recLifeCycle(getClass(), CALL_TO_SUPER);
@@ -101,20 +99,13 @@ public class ParentFragment extends GeneralFragment {
         super.onPause();
 
 
-        if (DevDbUtils.isAndroid5()) {
-            getMainActivity().getAppBarLayout().setElevation(6);
-        } else {
-            getMainActivity().getToolbarShadow().setVisibility(View.VISIBLE);
-        }
+        getMainActivity().getAppBarLayout().setElevation(6);
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        if (DevDbUtils.isAndroid5())
-            getMainActivity().getAppBarLayout().setElevation(0);
-        else
-            getMainActivity().getToolbarShadow().setVisibility(View.GONE);
+        getMainActivity().getAppBarLayout().setElevation(0);
         setArrow();
     }
 
@@ -126,10 +117,8 @@ public class ParentFragment extends GeneralFragment {
 //        recLifeCycle(getClass(), RETURN_FROM_SUPER);
         getMainActivity().getToolbarShadow().setVisibility(View.GONE);
 
-        if (DevDbUtils.isAndroid5()) {
-            getMainActivity().getAppBarLayout().setElevation(0);
-            view.findViewById(R.id.dev_toolbar_shadow).setVisibility(View.GONE);
-        }
+        getMainActivity().getAppBarLayout().setElevation(0);
+        view.findViewById(R.id.dev_toolbar_shadow).setVisibility(View.GONE);
 
         tabLayout = (TabLayout) findViewById(R.id.devDbTabLayout);
         tabLayout.addTab(tabLayout.newTab().setText(R.string.specifications));
@@ -209,12 +198,32 @@ public class ParentFragment extends GeneralFragment {
         }
     };
 
+    private HelperTask helperTask;
+
     private void loading() {
-        HelperTask task = new HelperTask();
-        task.execute(m_DeviceId);
+        if (helperTask != null) helperTask.cancel(false);
+        helperTask = new HelperTask(this);
+        helperTask.execute(m_DeviceId);
     }
 
-    public class HelperTask extends AsyncTask<String, Void, Boolean> {
+    @Override
+    public void onDestroyView() {
+        if (helperTask != null) {
+            helperTask.closeDialog();
+            helperTask.cancel(false);
+            helperTask = null;
+        }
+        super.onDestroyView();
+    }
+
+    public static class HelperTask extends AsyncTask<String, Void, Boolean> {
+        private final java.lang.ref.WeakReference<ParentFragment> ownerRef;
+        private MaterialDialog dialog;
+
+        HelperTask(ParentFragment fragment) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
+        }
+
 
         private Throwable ex;
         private ParsedModel parsed;
@@ -231,7 +240,9 @@ public class ParentFragment extends GeneralFragment {
         }
 
         protected void onPreExecute() {
-            Activity activity = getActivity();
+            ParentFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
+            Activity activity = fragment.getActivity();
             if (activity != null) {
                 dialog = new MaterialDialog.Builder(activity)
                         .progress(true, 0)
@@ -243,15 +254,25 @@ public class ParentFragment extends GeneralFragment {
         }
 
         protected void onPostExecute(final Boolean success) {
-            if (dialog != null && dialog.isShowing()) {
-                dialog.dismiss();
-            }
+            closeDialog();
+            ParentFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
             if (success) {
-                initUI(parsed);
+                fragment.initUI(parsed);
             } else {
                 if (ex != null)
                     AppLog.e(App.getContext(), ex);
             }
+        }
+
+        void closeDialog() {
+            if (dialog != null && dialog.isShowing()) dialog.dismiss();
+            dialog = null;
+        }
+
+        @Override
+        protected void onCancelled() {
+            closeDialog();
         }
     }
 }

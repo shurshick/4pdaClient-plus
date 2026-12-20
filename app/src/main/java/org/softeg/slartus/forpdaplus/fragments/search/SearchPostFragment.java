@@ -110,14 +110,10 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
     public void onActivityResult(int requestCode, int resultCode,
                                  Intent data) {
         if (resultCode == Activity.RESULT_OK && requestCode == FILECHOOSER_RESULTCODE) {
-            String attachFilePath = FileUtils.getRealPathFromURI(getMainActivity(), data.getData());
-            String cssData = FileUtils.readFileText(attachFilePath)
+            String cssData = FileUtils.readFileText(getMainActivity(), data.getData())
                     .replace("\\", "\\\\")
                     .replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
-            if (Build.VERSION.SDK_INT < 19)
-                mWvBody.loadUrl("javascript:window['HtmlInParseLessContent']('" + cssData + "');");
-            else
-                mWvBody.evaluateJavascript("window['HtmlInParseLessContent']('" + cssData + "')",
+            mWvBody.evaluateJavascript("window['HtmlInParseLessContent']('" + cssData + "')",
                         s -> {
 
                         }
@@ -177,7 +173,7 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
     public void search(final int startNum) {
         Runnable runnable = () -> {
 
-            mTask = new LoadResultTask(startNum);
+            mTask = new LoadResultTask(SearchPostFragment.this, startNum);
             mTask.execute();
         };
         if (mTask != null && mTask.getStatus() != AsyncTask.Status.FINISHED)
@@ -194,7 +190,6 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
 
     private void configWebView() {
 
-        mWvBody.getSettings().setJavaScriptEnabled(true);
         mWvBody.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
         mWvBody.getSettings().setDomStorageEnabled(true);
         mWvBody.getSettings().setAllowFileAccess(true);
@@ -322,7 +317,7 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
 
     @Override
     public AsyncTask getAsyncTask() {
-        return null;
+        return mTask;
     }
 
     @Override
@@ -377,20 +372,19 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
         menu.findItem(R.id.save_page_item).setVisible(Preferences.System.isDevSavePage());
     }
 
-    @SuppressLint("NonConstantResourceId")
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item){
-        switch (item.getItemId()) {
-            case R.id.link_item:
-                ExtUrl.showSelectActionDialog(
-                        getMainActivity(),
-                        getString(R.string.link),
-                        args.getString(SEARCH_URL_KEY)
-                );
-                return true;
-            case R.id.save_page_item:
-                saveHtml();
-                return true;
+        final int selectedId = item.getItemId();
+        if (selectedId == R.id.link_item) {
+            ExtUrl.showSelectActionDialog(
+                    getMainActivity(),
+                    getString(R.string.link),
+                    args.getString(SEARCH_URL_KEY)
+            );
+            return true;
+        } else if (selectedId == R.id.save_page_item) {
+            saveHtml();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -409,10 +403,13 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
 
     private SearchResult m_SearchResult;
 
-    private class LoadResultTask extends AsyncTask<String, String, Boolean> {
+    private static class LoadResultTask extends AsyncTask<String, String, Boolean> {
+        private final java.lang.ref.WeakReference<SearchPostFragment> ownerRef;
+
         private final int m_Page;
 
-        LoadResultTask(int page) {
+        LoadResultTask(SearchPostFragment fragment, int page) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
             m_Page = page;
 
         }
@@ -421,13 +418,15 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
 
         @Override
         protected Boolean doInBackground(String... params) {
+            SearchPostFragment fragment = ownerRef.get();
+            if (fragment == null) { return false; }
             try {
                 if (this.isCancelled()) return false;
 
-                response = Client.getInstance().preformGetWithProgress(getSearchQuery() + "&st=" + m_Page, null);
+                response = Client.getInstance().preformGetWithProgress(fragment.getSearchQuery() + "&st=" + m_Page, null);
                 SearchPostsParser searchPostsParser = new SearchPostsParser();
                 response.setResponseBody(searchPostsParser.parse(response));
-                m_SearchResult = searchPostsParser.searchResult;
+                fragment.m_SearchResult = searchPostsParser.searchResult;
                 return true;
 
             } catch (Throwable e) {
@@ -439,23 +438,29 @@ public class SearchPostFragment extends WebViewFragment implements ISearchResult
 
         @Override
         protected void onPreExecute() {
+            SearchPostFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
             super.onPreExecute();
-            setLoading(true);
+            fragment.setLoading(true);
         }
 
         private Throwable ex;
 
         protected void onCancelled() {
+            SearchPostFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
             super.onCancelled();
         }
 
         protected void onPostExecute(final Boolean success) {
-            setLoading(false);
+            SearchPostFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
+            fragment.setLoading(false);
             if (response != null)
-                showHtmlBody(response.getResponseBody());
+                fragment.showHtmlBody(response.getResponseBody());
 
             if (ex != null)
-                AppLog.e(getContext(), ex);
+                AppLog.e(fragment.getContext(), ex);
 
             super.onPostExecute(success);
         }

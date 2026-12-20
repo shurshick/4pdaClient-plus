@@ -9,6 +9,7 @@
         android:layout_width="100dp"
         android:layout_height="150dp"
         android:src="@drawable/stub"
-        android:scaleType="fitCenter" />
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/image" />
 
 </LinearLayout>

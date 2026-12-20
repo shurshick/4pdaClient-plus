@@ -76,7 +76,7 @@ public class CssStyle {
             eventType = parser.getEventType();
 
             if (eventType == XmlPullParser.START_TAG) {
-                String name = parser.getName().toLowerCase();
+                String name = parser.getName().toLowerCase(java.util.Locale.ROOT);
                 if (name.equals("title")) {
                     parser.next();
                     eventType = parser.getEventType();

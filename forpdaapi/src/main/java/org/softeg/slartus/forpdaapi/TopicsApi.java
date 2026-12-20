@@ -169,8 +169,8 @@ public class TopicsApi {
             pageBody = "";
         ArrayList<Topic> res = new ArrayList<>();
 
-        if ((HttpHelper.getRedirectUri() != null && HttpHelper.getRedirectUri().toString().toLowerCase().contains("act=search"))
-                || url.toLowerCase().contains("act=search")) {
+        if ((HttpHelper.getRedirectUri() != null && HttpHelper.getRedirectUri().toString().toLowerCase(java.util.Locale.ROOT).contains("act=search"))
+                || url.toLowerCase(java.util.Locale.ROOT).contains("act=search")) {
             res = SearchApi.INSTANCE.parse(pageBody, listInfo);
         } else {
             int start = listInfo.getFrom();

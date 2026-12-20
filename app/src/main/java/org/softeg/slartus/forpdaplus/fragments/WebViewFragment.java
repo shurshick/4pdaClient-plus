@@ -152,7 +152,7 @@ public abstract class WebViewFragment extends GeneralFragment implements IWebVie
             if (getMainActivity() == null) return;
             mSwipeRefreshLayout.post(() -> mSwipeRefreshLayout.setRefreshing(loading));
         } catch (Throwable ex) {
-            android.util.Log.e("TAG", ex.toString());
+            timber.log.Timber.tag("TAG").e("%s", ex.toString());
         }
     }
 
@@ -194,14 +194,14 @@ public abstract class WebViewFragment extends GeneralFragment implements IWebVie
     }
 
     @Override
-    public void onDestroy() {
+    public void onDestroyView() {
+        if (getAsyncTask() != null) getAsyncTask().cancel(false);
         if (getWebView() != null) {
             getWebView().setWebViewClient(null);
             getWebView().removeAllViews();
             getWebView().loadUrl("about:blank");
         }
-        if (getAsyncTask() != null) getAsyncTask().cancel(false);
-        super.onDestroy();
+        super.onDestroyView();
     }
 
     public void setHideArrows(boolean hide) {
@@ -272,19 +272,19 @@ public abstract class WebViewFragment extends GeneralFragment implements IWebVie
     }
 
     public void showFontSizeDialog() {
-        View v = getMainActivity().getLayoutInflater().inflate(R.layout.font_size_dialog, null);
+        View v = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(getMainActivity().getLayoutInflater(), R.layout.font_size_dialog);
 
         assert v != null;
         final SeekBar seekBar = v.findViewById(R.id.value_seekbar);
         seekBar.setProgress(Preferences.getFontSize(Prefix()) - 1);
         final TextView textView = v.findViewById(R.id.value_textview);
-        textView.setText((seekBar.getProgress() + 1) + "");
+        textView.setText(String.format(java.util.Locale.getDefault(), "%d", seekBar.getProgress() + 1));
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int i, boolean b) {
                 getWebView().getSettings().setDefaultFontSize(i + 1);
-                textView.setText((i + 1) + "");
+                textView.setText(String.format(java.util.Locale.getDefault(), "%d", i + 1));
             }
 
             @Override

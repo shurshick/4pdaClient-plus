@@ -78,7 +78,7 @@ public class ProfileEditFragment extends WebViewFragment {
 
     @Override
     public void reload() {
-        asyncTask = new getEditProfileTask().execute("".replace("|", ""));
+        asyncTask = new getEditProfileTask(ProfileEditFragment.this).execute("".replace("|", ""));
     }
 
     @Override
@@ -91,6 +91,12 @@ public class ProfileEditFragment extends WebViewFragment {
     @Override
     public AsyncTask getAsyncTask() {
         return asyncTask;
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (asyncTask instanceof editProfileTask) ((editProfileTask) asyncTask).closeDialog();
+        super.onDestroyView();
     }
 
     @Override
@@ -116,20 +122,24 @@ public class ProfileEditFragment extends WebViewFragment {
         m_WebView.addJavascriptInterface(this, "HTMLOUT");
         m_WebView.getSettings().setDefaultFontSize(Preferences.Topic.getFontSize());
 
-        asyncTask = new getEditProfileTask().execute();
+        asyncTask = new getEditProfileTask(ProfileEditFragment.this).execute();
         return view;
     }
 
     @JavascriptInterface
     public void sendProfile(final String json) {
-        getMainActivity().runOnUiThread(() -> asyncTask = new editProfileTask(getMainActivity(), json).execute());
+        getMainActivity().runOnUiThread(() -> asyncTask = new editProfileTask(ProfileEditFragment.this, getMainActivity(), json).execute());
     }
 
-    private class editProfileTask extends AsyncTask<String, Void, Void> {
+    private static class editProfileTask extends AsyncTask<String, Void, Void> {
+        private final java.lang.ref.WeakReference<ProfileEditFragment> ownerRef;
+
         Map<String, String> additionalHeaders = new HashMap<>();
         MaterialDialog dialog;
+        Exception error;
 
-        editProfileTask(Context context, String json) {
+        editProfileTask(ProfileEditFragment fragment, Context context, String json) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
             dialog = new MaterialDialog.Builder(context)
                     .progress(true, 0)
                     .content("Отправка данных")
@@ -157,6 +167,8 @@ public class ProfileEditFragment extends WebViewFragment {
 
         @Override
         protected void onPreExecute() {
+            ProfileEditFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
             try {
                 this.dialog.show();
             } catch (Exception ex) {
@@ -167,23 +179,38 @@ public class ProfileEditFragment extends WebViewFragment {
         @Override
         protected Void doInBackground(String... urls) {
             try {
-                Client.getInstance().performPost("https://"+ HostHelper.getHost() +"/forum/index.php", additionalHeaders);
-            } catch (IOException e) {
-                Log.d("asdasd", e.toString());
+                ru.slartus.http.AppResponse response = Client.getInstance().performPost("https://"+ HostHelper.getHost() +"/forum/index.php", additionalHeaders);
+                if (response.getCode() < 200 || response.getCode() >= 300) throw new IOException("HTTP " + response.getCode());
+            } catch (Exception e) {
+                error = e;
             }
             return null;
         }
 
         @Override
         protected void onPostExecute(Void result) {
-            if (this.dialog.isShowing()) {
-                this.dialog.dismiss();
+            closeDialog();
+            ProfileEditFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
+            if (error != null) {
+                AppLog.e(fragment.requireContext(), error);
+                return;
             }
-            Toast.makeText(getContext(), "Данные отправлены", Toast.LENGTH_SHORT).show();
-            if (TabsManager.getInstance().isContainsByTag(parentTag)) {
-                ((ProfileFragment) TabsManager.getInstance().getTabByTag(parentTag).getFragment()).startLoadData();
+            Toast.makeText(fragment.getContext(), "Данные отправлены", Toast.LENGTH_SHORT).show();
+            if (TabsManager.getInstance().isContainsByTag(fragment.parentTag)) {
+                ((ProfileFragment) TabsManager.getInstance().getTabByTag(fragment.parentTag).getFragment()).startLoadData();
             }
-            getMainActivity().tryRemoveTab(getTag());
+            fragment.getMainActivity().tryRemoveTab(fragment.getTag());
+        }
+
+        void closeDialog() {
+            if (dialog != null && dialog.isShowing()) dialog.dismiss();
+            dialog = null;
+        }
+
+        @Override
+        protected void onCancelled() {
+            closeDialog();
         }
     }
 
@@ -196,9 +223,12 @@ public class ProfileEditFragment extends WebViewFragment {
         }
     }
 
-    private class getEditProfileTask extends AsyncTask<String, String, Boolean> {
+    private static class getEditProfileTask extends AsyncTask<String, String, Boolean> {
+        private final java.lang.ref.WeakReference<ProfileEditFragment> ownerRef;
 
-        getEditProfileTask() {
+
+        getEditProfileTask(ProfileEditFragment fragment) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
         }
 
         private String m_ThemeBody;
@@ -250,22 +280,26 @@ public class ProfileEditFragment extends WebViewFragment {
 
 
         protected void onPreExecute() {
-            setLoading(true);
+            ProfileEditFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
+            fragment.setLoading(true);
         }
 
         private Throwable ex;
 
         protected void onPostExecute(final Boolean success) {
-            setLoading(false);
+            ProfileEditFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
+            fragment.setLoading(false);
 
             if (isCancelled()) return;
 
             if (success) {
-                showThemeBody(m_ThemeBody);
+                fragment.showThemeBody(m_ThemeBody);
             } else {
-                getSupportActionBar().setTitle(ex.getMessage());
-                m_WebView.loadDataWithBaseURL("https://"+ HostHelper.getHost() +"/forum/", m_ThemeBody, "text/html", "UTF-8", null);
-                AppLog.e(getMainActivity(), ex);
+                fragment.getSupportActionBar().setTitle(ex.getMessage());
+                fragment.m_WebView.loadDataWithBaseURL("https://"+ HostHelper.getHost() +"/forum/", m_ThemeBody, "text/html", "UTF-8", null);
+                AppLog.e(fragment.getMainActivity(), ex);
             }
 
             CookieManager cookieManager = CookieManager.getInstance();
@@ -274,7 +308,9 @@ public class ProfileEditFragment extends WebViewFragment {
                 if (cookie.getName().startsWith("4pda.")) continue;
                 String value = cookie.getName() + "=" + cookie.getValue() + "; Secure";
                 if (cookie.getPath() != null) value += "; Path=" + cookie.getPath();
-                if (android.os.Build.VERSION.SDK_INT >= 24 && cookie.isHttpOnly()) value += "; HttpOnly";
+                if ("pass_hash".equals(cookie.getName()) || "member_id".equals(cookie.getName()) ||
+                        "session_id".equals(cookie.getName()) ||
+                        (android.os.Build.VERSION.SDK_INT >= 24 && cookie.isHttpOnly())) value += "; HttpOnly";
                 cookieManager.setCookie(forumUrl, value);
             }
             cookieManager.flush();

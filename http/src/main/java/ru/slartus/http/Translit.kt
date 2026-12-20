@@ -88,7 +88,7 @@ object Translit {
                             sb.append(tr.substring(1))
                         }
                     } else {
-                        sb.append(tr.toUpperCase())
+                        sb.append(tr.uppercase(java.util.Locale.ROOT))
                     }
                 }
             c = nextChar

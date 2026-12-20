@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <issue id="GradleDependency">
+        <!-- Keep Android 5.0 (API 21) support. Newer AAR manifests require API 23 or 24. -->
+        <ignore regexp="androidx\.appcompat:appcompat than 1\.7\.1 is available: 1\.8\.0$" />
+        <!-- Core 1.20 also requires compileSdk 37 and AGP 9.1. -->
+        <ignore regexp="androidx\.core:core-ktx than 1\.16\.0 is available: 1\.20\.0$" />
+        <ignore regexp="androidx\.fragment:fragment-ktx than 1\.8\.9 is available: 1\.9\.2$" />
+        <ignore regexp="androidx\.lifecycle:lifecycle-(viewmodel-ktx|viewmodel-savedstate|runtime-ktx) than 2\.8\.7 is available: 2\.11\.1$" />
+        <ignore regexp="androidx\.navigation:navigation-(fragment|ui)-ktx than 2\.8\.9 is available: 2\.10\.2$" />
+        <!-- Room 2.8.5 requires minSdk 23. Room 2.7+ additionally requires Kotlin 2.0. -->
+        <ignore regexp="androidx\.room:room-(ktx|runtime) than 2\.6\.1 is available: 2\.8\.5$" />
+        <ignore regexp="com\.google\.android\.material:material than 1\.13\.0 is available: 1\.14\.0$" />
+    </issue>
+</lint>

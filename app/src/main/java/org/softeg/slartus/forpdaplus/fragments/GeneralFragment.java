@@ -278,7 +278,7 @@ public abstract class GeneralFragment extends Fragment implements IBrickFragment
     }
 
     public void clearNotification(int notifId) {
-        Log.i("Clear Notification", "Notification Id: " + notifId);
+        timber.log.Timber.tag("Clear Notification").i("%s%s", "Notification Id: ", notifId);
 
         NotificationManager notificationManager = (NotificationManager) App.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
         if (notificationManager != null) {

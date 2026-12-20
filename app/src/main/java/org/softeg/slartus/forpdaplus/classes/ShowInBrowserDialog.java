@@ -43,7 +43,7 @@ public class ShowInBrowserDialog {
                     .negativeText(android.R.string.cancel)
                     .show();
         } catch (Throwable ex) {
-            Log.e(TAG, ex.toString());
+            timber.log.Timber.tag(TAG).e("%s", ex.toString());
         }
 
     }

@@ -20,13 +20,7 @@ public class DevDbUtils {
         return App.getInstance().getPreferences().getString("devdbDeviceTitle", "ForPDA");
     }
     // OTHER
-    public static boolean isAndroid5() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP;
-    }
 
-    public static boolean isKitKat() {
-        return Build.VERSION.SDK_INT == Build.VERSION_CODES.KITKAT;
-    }
 
     public static void showUrl(Context context, String url) {
         Handler mHandler = new Handler();

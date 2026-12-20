@@ -184,7 +184,7 @@ public class ListAdapter extends BaseAdapter implements Filterable {
                 FilterResults results = new FilterResults();
                 ArrayList<IListItem> FilteredArrayNames = new ArrayList<IListItem>();
 
-                constraint = constraint.toString().toLowerCase();
+                constraint = constraint.toString().toLowerCase(java.util.Locale.ROOT);
                 for (int i = 0; i < mData.size(); i++) {
                     IListItem item = mData.get(i);
                     if (item.getMain().toString().contains(constraint)) {

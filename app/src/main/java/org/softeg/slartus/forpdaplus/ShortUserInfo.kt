@@ -4,7 +4,6 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.os.AsyncTask
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
@@ -15,6 +14,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.constraintlayout.widget.Group
+import androidx.lifecycle.lifecycleScope
 import coil.load
 import com.afollestad.materialdialogs.MaterialDialog
 import com.nostra13.universalimageloader.core.ImageLoader
@@ -63,6 +63,7 @@ class ShortUserInfo internal constructor(activity: MainActivity, private val vie
     var client: Client = Client.getInstance()
     private val isSquare: Boolean
     private var avatarUrl = ""
+    private var updateJob: Job? = null
 
     private fun getContext() = mActivity.get()
 
@@ -137,23 +138,28 @@ class ShortUserInfo internal constructor(activity: MainActivity, private val vie
         }
         infoRefresh.setOnClickListener {
             if (Http.isOnline(App.getContext()) and client.logined) {
-                updateAsyncTask().execute()
+                updateUserInfo()
             }
         }
 
-        GlobalScope.launch(Dispatchers.IO) {
+        activity.lifecycleScope.launch {
+            var loadedUserId: String? = null
             UserInfoRepositoryImpl.instance.userInfo
                 .distinctUntilChanged()
                 .collect { userInfo ->
-                    withContext(Dispatchers.Main) {
-                        avatarsGroup.visibility = if (userInfo.logined) View.VISIBLE else View.GONE
-                        profileGroup.visibility = if (userInfo.logined) View.VISIBLE else View.GONE
-                        loginButton.visibility = if (userInfo.logined) View.GONE else View.VISIBLE
-                        if (userInfo.logined && !TextUtils.isEmpty(userInfo.id)) {
-                            updateAsyncTask().execute()
+                    avatarsGroup.visibility = if (userInfo.logined) View.VISIBLE else View.GONE
+                    profileGroup.visibility = if (userInfo.logined) View.VISIBLE else View.GONE
+                    loginButton.visibility = if (userInfo.logined) View.GONE else View.VISIBLE
+                    if (userInfo.logined && !TextUtils.isEmpty(userInfo.id)) {
+                        if (loadedUserId != userInfo.id) {
+                            loadedUserId = userInfo.id
+                            updateUserInfo()
                         }
-                        refreshQms(userInfo.qmsCount ?: 0)
+                    } else {
+                        loadedUserId = null
+                        updateJob?.cancel()
                     }
+                    refreshQms(userInfo.qmsCount ?: 0)
                 }
         }
     }
@@ -175,37 +181,30 @@ class ShortUserInfo internal constructor(activity: MainActivity, private val vie
         }
     }
 
-    private inner class updateAsyncTask : AsyncTask<String, Void, Boolean?>() {
-        var reputation = ""
-        private var ex: Throwable? = null
-        override fun doInBackground(vararg urls: String): Boolean? {
-            try {
-                val doc =
-                    Jsoup.parse(client.performGet("https://" + HostHelper.host + "/forum/index.php?showuser=" + UserInfoRepositoryImpl.instance.getId()).responseBody)
-                var el: Element? = doc.selectFirst("div.user-box > div.photo > img")
-                if (el != null)
-                    avatarUrl = el.attr("src")
-
-                el = doc.selectFirst("div.statistic-box")
-                if (el != null && el.children().size > 0) {
-                    val repa = el.child(1).selectFirst("ul > li > div.area")?.text()
-                    if (repa != null) {
-                        reputation = repa
-                    }
+    private fun updateUserInfo() {
+        val activity = getContext() ?: return
+        val userId = UserInfoRepositoryImpl.instance.getId()
+        if (userId.isBlank()) return
+        updateJob?.cancel()
+        updateJob = activity.lifecycleScope.launch {
+            val userData = try {
+                withContext(Dispatchers.IO) {
+                    val doc = Jsoup.parse(client.performGet("https://" + HostHelper.host +
+                            "/forum/index.php?showuser=" + userId).responseBody)
+                    val avatar = doc.selectFirst("div.user-box > div.photo > img")?.attr("src").orEmpty()
+                    val reputation = doc.selectFirst("div.statistic-box")?.children()?.getOrNull(1)
+                        ?.selectFirst("ul > li > div.area")?.text().orEmpty()
+                    avatar to reputation
                 }
-
-            } catch (e: Exception) {
-                ex = e
-
-            }
-
-            return null
-        }
-
-        override fun onPostExecute(result: Boolean?) {
-            if (ex != null) {
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
                 Timber.e(ex)
+                return@launch
             }
+            if (userId != UserInfoRepositoryImpl.instance.getId()) return@launch
+            avatarUrl = userData.first
+            val reputation = userData.second
             when {
                 (avatarUrl == "") or (reputation == "") -> {
                     loginButton.setText(R.string.unknown_error)
@@ -240,6 +239,7 @@ class ShortUserInfo internal constructor(activity: MainActivity, private val vie
                                         loadedImage: Bitmap?
                                     ) {
                                         userBackground.post {
+                                            if (activity.isDestroyed || userId != UserInfoRepositoryImpl.instance.getId()) return@post
                                             if (loadedImage == null) return@post
                                             if (loadedImage.width == 0 || loadedImage.height == 0)
                                                 return@post
@@ -310,9 +310,9 @@ class ShortUserInfo internal constructor(activity: MainActivity, private val vie
             image!!.compress(Bitmap.CompressFormat.PNG, 100, fos)
             fos.close()
         } catch (e: FileNotFoundException) {
-            Log.d(TAG, "File not found: " + e.message)
+            timber.log.Timber.tag(TAG).d("%s%s", "File not found: ", e.message)
         } catch (e: IOException) {
-            Log.d(TAG, "Error accessing file: " + e.message)
+            timber.log.Timber.tag(TAG).d("%s%s", "Error accessing file: ", e.message)
         }
 
     }

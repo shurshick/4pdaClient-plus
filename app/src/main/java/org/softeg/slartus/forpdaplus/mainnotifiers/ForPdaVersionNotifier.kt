@@ -177,7 +177,7 @@ class ForPdaVersionNotifier(
 
     private fun msge(text: String) {
         if (BuildConfig.DEBUG)
-            Log.e("JSON TEST", text)
+            timber.log.Timber.tag("JSON TEST").e("Invalid version response")
     }
 
     companion object {

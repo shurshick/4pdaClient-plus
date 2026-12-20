@@ -37,7 +37,7 @@ public class ThemeCurator {
 
 
         LayoutInflater inflater = activity.getLayoutInflater();
-        View view = inflater.inflate(R.layout.mmod_dialog, null);
+        View view = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.mmod_dialog);
 
         Spinner num_spinner = view.findViewById(R.id.num_spinner);
         String[] data = new String[]{"100", "500", "1000", "5000", activity.getString(R.string.all)};

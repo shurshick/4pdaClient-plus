@@ -3,14 +3,14 @@ package org.softeg.slartus.forpdanotifyservice
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.content.ActivityNotFoundException
 import java.util.*
 
 object BackgroundServiceUtils {
     @JvmStatic
     fun requestBackgroundPermission(context: Context) {
         val intent = Intent()
-        when (android.os.Build.MANUFACTURER.toLowerCase(Locale.getDefault())) {
+        when (android.os.Build.MANUFACTURER.lowercase(Locale.ROOT)) {
             "xiaomi" ->
                 intent.component =
                         ComponentName("com.miui.securitycenter",
@@ -25,9 +25,13 @@ object BackgroundServiceUtils {
                                 "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")
         }
 
-        val list = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        if (list.size > 0) {
+        if (intent.component == null) return
+        try {
             context.startActivity(intent)
+        } catch (ex: ActivityNotFoundException) {
+            timber.log.Timber.d("Vendor startup settings unavailable")
+        } catch (ex: SecurityException) {
+            timber.log.Timber.d("Vendor startup settings require permission")
         }
     }
 }

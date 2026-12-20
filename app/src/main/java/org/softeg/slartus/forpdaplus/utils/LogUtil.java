@@ -13,25 +13,25 @@ public class LogUtil {
 
     public static void D(String tag, String msg) {
         if (DEBUG) {
-            Log.d(tag, msg);
+            timber.log.Timber.tag(tag).d("%s", msg);
         }
     }
 
     public static void I(String tag, String msg) {
         if (DEBUG) {
-            Log.i(tag, msg);
+            timber.log.Timber.tag(tag).i("%s", msg);
         }
     }
 
     public static void V(String tag, String msg) {
         if (DEBUG) {
-            Log.v(tag, msg);
+            timber.log.Timber.tag(tag).v("%s", msg);
         }
     }
 
     public static void E(String tag, String msg) {
         if (DEBUG) {
-            Log.e(tag, msg);
+            timber.log.Timber.tag(tag).e("%s", msg);
         }
     }
 }

@@ -33,7 +33,7 @@ public class KeyEventEditPreference extends EditTextPreference {
         getEditText().setOnKeyListener(new View.OnKeyListener() {
             @Override
             public boolean onKey(View view, int i, KeyEvent keyEvent) {
-                getEditText().setText(Integer.toString(keyEvent.getKeyCode()));
+                getEditText().setText(String.format(java.util.Locale.ROOT, "%d", keyEvent.getKeyCode()));
                 return false;
             }
         });

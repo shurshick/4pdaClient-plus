@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The account entry must remain directly accessible even when a page title is long. -->
     <item
         android:id="@+id/guest_item"
         android:icon="@drawable/account_outline"
         android:orderInCategory="0"
         android:title="@string/guest"
-        app:showAsAction="always">
+        app:showAsAction="always"
+        tools:ignore="AlwaysShowAction">
         <menu>
             <item
                 android:id="@+id/login_item"

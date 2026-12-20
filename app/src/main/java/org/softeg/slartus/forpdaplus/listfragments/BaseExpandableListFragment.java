@@ -182,8 +182,9 @@ super();
 
         setListAdapter(mAdapter);
 
-        mCacheTask = new LoadCacheTask();
-        mCacheTask.execute();
+        deliveryCache();
+        restoreListViewScrollPosition();
+        startLoad();
     }
 
     private void setListAdapter(ExpandableListAdapter mAdapter) {
@@ -217,7 +218,7 @@ super();
                 setEmptyText(App.getContext().getString(R.string.no_data));
             }
         } catch (Throwable ex) {
-            android.util.Log.e(TAG, ex.toString());
+            timber.log.Timber.tag(TAG).e("%s", ex.toString());
         }
     }
 
@@ -251,17 +252,15 @@ super();
 
 
     @Override
-    public void onDestroy() {
-        super.onDestroy();
+    public void onDestroyView() {
 
-        if (mCacheTask != null)
-            mCacheTask.cancel(false);
         if (mTask != null)
-            mTask.cancel(null);
+            mTask.cancelLoading(null);
+        mTask = null;
+        super.onDestroyView();
     }
 
     private Task mTask = null;
-    private LoadCacheTask mCacheTask = null;
 
 
     public void startLoad() {
@@ -272,26 +271,27 @@ super();
     }
 
     protected Task createTask(Boolean isRefresh) {
-        return new Task(isRefresh);
+        return new Task(this, isRefresh);
     }
 
     public void loadData(final boolean isRefresh) {
         saveListViewScrollPosition();
-        Runnable runnable = () -> {
-            if (needLogin()) {
-                Client.getInstance().checkLoginByCookies();
-                if (!Client.getInstance().getLogined())
-                    Client.getInstance().showLoginForm(getContext());
-            }
-
-            mTask = createTask(isRefresh);
-            mTask.execute();
-        };
         if (mTask != null && mTask.getStatus() != AsyncTask.Status.FINISHED)
-            mTask.cancel(runnable);
-        else {
-            runnable.run();
+            mTask.cancelLoading(isRefresh);
+        else startTask(isRefresh);
+    }
+
+    private void startTask(boolean refresh) {
+        if (getView() == null || !isAdded()) return;
+        if (needLogin()) {
+            Client.getInstance().checkLoginByCookies();
+            if (!Client.getInstance().getLogined()) {
+                Client.getInstance().showLoginForm(getContext());
+                return;
+            }
         }
+        mTask = createTask(refresh);
+        mTask.execute();
     }
 
     protected abstract boolean inBackground(boolean isRefresh) throws Throwable;
@@ -317,119 +317,69 @@ super();
     }
 
     protected Boolean isCancelled() {
-        return mTask.isCancelled();
+        return mTask == null || mTask.isCancelled();
     }
 
-    public class Task extends AsyncTask<Boolean, Void, Boolean> {
-        Boolean mRefresh;
-        private Runnable onCancelAction;
+    public static class Task extends AsyncTask<Boolean, Void, Boolean> {
+        protected final java.lang.ref.WeakReference<BaseExpandableListFragment> owner;
+        final Boolean mRefresh;
+        private Boolean pendingRefresh;
         Throwable mEx;
 
-        Task(Boolean refresh) {
+        Task(BaseExpandableListFragment fragment, Boolean refresh) {
+            owner = new java.lang.ref.WeakReference<>(fragment);
             mRefresh = refresh;
         }
 
         @Override
         protected void onPreExecute() {
-            super.onPreExecute();
-
-            setLoading(true);
+            BaseExpandableListFragment fragment = owner.get();
+            if (fragment != null) fragment.setLoading(true);
         }
 
-        public void cancel(Runnable runnable) {
-            onCancelAction = runnable;
-
+        void cancelLoading(Boolean refresh) {
+            pendingRefresh = refresh;
             cancel(false);
         }
 
         @Override
-        protected Boolean doInBackground(Boolean[] p1) {
+        protected Boolean doInBackground(Boolean[] params) {
+            BaseExpandableListFragment fragment = owner.get();
+            if (fragment == null || isCancelled()) return false;
             try {
-
-                return inBackground(mRefresh);
-            } catch (Throwable e) {
-                mEx = e;
+                return fragment.inBackground(mRefresh);
+            } catch (Throwable ex) {
+                mEx = ex;
+                return false;
             }
-            return false;
         }
 
         @Override
         protected void onPostExecute(Boolean result) {
-            super.onPostExecute(result);
-            if (result && !isCancelled()) {
-                beforeDeliveryResult();
-                deliveryResult(mRefresh);
-                afterDeliveryResult();
+            BaseExpandableListFragment fragment = owner.get();
+            if (fragment == null || fragment.getView() == null || !fragment.isAdded() || isCancelled()) return;
+            if (result) {
+                fragment.beforeDeliveryResult();
+                fragment.deliveryResult(mRefresh);
+                fragment.afterDeliveryResult();
             }
-            if (!isCancelled())
-                setLoading(false);
+            fragment.setLoading(false);
             if (mEx != null)
-                AppLog.e(getActivity(), mEx, () -> loadData(mRefresh));
-            else if (!result) {
-                onFailureResult();
-            }
+                AppLog.e(fragment.requireContext(), mEx, () -> {
+                    BaseExpandableListFragment current = owner.get();
+                    if (current != null && current.isAdded() && current.getView() != null) current.loadData(mRefresh);
+                });
+            else if (!result) fragment.onFailureResult();
         }
 
         @Override
         protected void onCancelled(Boolean result) {
-            if (onCancelAction != null)
-                onCancelAction.run();
+            BaseExpandableListFragment fragment = owner.get();
+            Boolean refresh = pendingRefresh;
+            pendingRefresh = null;
+            if (fragment != null && refresh != null && fragment.getView() != null && fragment.isAdded())
+                fragment.startTask(refresh);
         }
-
-        @Override
-        protected void onCancelled() {
-            if (onCancelAction != null)
-                onCancelAction.run();
-        }
-    }
-
-    public class LoadCacheTask extends AsyncTask<Boolean, Void, Boolean> {
-        private Throwable mEx;
-
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
-            setLoading(true);
-        }
-
-        public void cancel() {
-            cancel(false);
-        }
-
-        @Override
-        protected Boolean doInBackground(Boolean[] p1) {
-            try {
-                //loadCache();
-                return true;
-            } catch (Throwable e) {
-                mEx = e;
-            }
-            return false;
-        }
-
-        @Override
-        protected void onPostExecute(Boolean result) {
-            super.onPostExecute(result);
-
-            if (mEx != null)
-                Toast.makeText(getContext(), AppLog.getLocalizedMessage(mEx, App.getContext().getString(R.string.cache_load_error)), Toast.LENGTH_SHORT).show();
-            if (!isCancelled()) {
-                deliveryCache();
-                restoreListViewScrollPosition();
-                startLoad();
-            }
-        }
-
-        @Override
-        protected void onCancelled(Boolean result) {
-            setLoading(false);
-        }
-
-        @Override
-        protected void onCancelled() {
-            setLoading(false);
-        }
-
     }
 
     protected void deliveryCache() {

@@ -83,9 +83,11 @@ public class CuratorFragment extends WebViewFragment {
         load(url, topicId);
     }
 
+    private AsyncTask<?, ?, ?> asyncTask;
+
     @Override
     public AsyncTask getAsyncTask() {
-        return null;
+        return asyncTask;
     }
 
     @Override
@@ -131,14 +133,22 @@ public class CuratorFragment extends WebViewFragment {
         return view;
     }
 
-    private class LoadPostsTask extends AsyncTask<Boolean, String, Boolean> {
+    private static class LoadPostsTask extends AsyncTask<Boolean, String, Boolean> {
+        private final java.lang.ref.WeakReference<CuratorFragment> ownerRef;
+
+        LoadPostsTask(CuratorFragment fragment) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
+        }
+
         private String m_ThemeBody;
 
         @Override
         protected Boolean doInBackground(Boolean... get) {
+            CuratorFragment fragment = ownerRef.get();
+            if (fragment == null) { return false; }
             try {
                 if (isCancelled()) return false;
-                m_ThemeBody = parse(Client.getInstance().performGet(url, true, false).getResponseBody()).getHtml().toString();
+                m_ThemeBody = fragment.parse(Client.getInstance().performGet(fragment.url, true, false).getResponseBody()).getHtml().toString();
                 return true;
             } catch (Throwable e) {
                 return false;
@@ -147,37 +157,49 @@ public class CuratorFragment extends WebViewFragment {
 
 
         protected void onPreExecute() {
-            setLoading(true);
+            CuratorFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
+            fragment.setLoading(true);
         }
 
 
         protected void onPostExecute(final Boolean success) {
-            setLoading(false);
+            CuratorFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
+            fragment.setLoading(false);
             if (isCancelled()) return;
             if (success) {
-                showThemeBody(m_ThemeBody);
-                getArguments().putString("TOPIC_ID", topicId);
+                fragment.showThemeBody(m_ThemeBody);
+                fragment.getArguments().putString("TOPIC_ID", fragment.topicId);
                 System.gc();
             }
         }
     }
 
-    private class PostTask extends AsyncTask<Boolean, String, Boolean> {
+    private static class PostTask extends AsyncTask<Boolean, String, Boolean> {
+        private final java.lang.ref.WeakReference<CuratorFragment> ownerRef;
+
+        PostTask(CuratorFragment fragment) {
+            ownerRef = new java.lang.ref.WeakReference<>(fragment);
+        }
+
         private String m_ThemeBody;
 
         @Override
         protected Boolean doInBackground(Boolean... get) {
+            CuratorFragment fragment = ownerRef.get();
+            if (fragment == null) { return false; }
             try {
                 if (isCancelled()) return false;
 
                 List<NameValuePair> nvps = new ArrayList<>();
-                nvps.add(new BasicNameValuePair("postact", postact));
-                nvps.add(new BasicNameValuePair("postarg", postarg));
-                nvps.add(new BasicNameValuePair("postsel2", ids));
-                m_ThemeBody = parse(Client.getInstance().performPost(postUrl, nvps).getResponseBody()).getHtml().toString();
-                postarg = "";
-                postact = "";
-                ids = "";
+                nvps.add(new BasicNameValuePair("postact", fragment.postact));
+                nvps.add(new BasicNameValuePair("postarg", fragment.postarg));
+                nvps.add(new BasicNameValuePair("postsel2", fragment.ids));
+                m_ThemeBody = fragment.parse(Client.getInstance().performPost(fragment.postUrl, nvps).getResponseBody()).getHtml().toString();
+                fragment.postarg = "";
+                fragment.postact = "";
+                fragment.ids = "";
                 return true;
             } catch (Throwable e) {
                 return false;
@@ -186,15 +208,19 @@ public class CuratorFragment extends WebViewFragment {
 
 
         protected void onPreExecute() {
-            setLoading(true);
+            CuratorFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { cancel(false); return; }
+            fragment.setLoading(true);
         }
 
         protected void onPostExecute(final Boolean success) {
-            setLoading(false);
+            CuratorFragment fragment = ownerRef.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getView() == null) { return; }
+            fragment.setLoading(false);
             if (isCancelled()) return;
             if (success) {
-                showThemeBody(m_ThemeBody);
-                getArguments().putString("TOPIC_ID", topicId);
+                fragment.showThemeBody(m_ThemeBody);
+                fragment.getArguments().putString("TOPIC_ID", fragment.topicId);
             }
         }
     }
@@ -281,7 +307,7 @@ public class CuratorFragment extends WebViewFragment {
     public void load(String url) {
         this.url = url;
         setLoading(true);
-        new LoadPostsTask().execute(true);
+        asyncTask = new LoadPostsTask(this).execute(true);
     }
 
     @Override
@@ -320,18 +346,15 @@ public class CuratorFragment extends WebViewFragment {
             }
 
             LayoutInflater inflater = getMainActivity().getLayoutInflater();
-            View view = inflater.inflate(R.layout.curator_actions, null);
+            View view = org.softeg.slartus.forpdaplus.controls.WindowContent.inflate(inflater, R.layout.curator_actions);
             final RadioGroup group = view.findViewById(R.id.radioGroup);
             final EditText editText = view.findViewById(R.id.editText2);
             editText.setVisibility(View.GONE);
             group.setOnCheckedChangeListener((group1, checkedId) -> {
-                switch (checkedId) {
-                    case R.id.radioButton:
-                        editText.setVisibility(View.GONE);
-                        break;
-                    case R.id.radioButton2:
-                        editText.setVisibility(View.VISIBLE);
-                        break;
+                if (checkedId == R.id.radioButton) {
+                    editText.setVisibility(View.GONE);
+                } else if (checkedId == R.id.radioButton2) {
+                    editText.setVisibility(View.VISIBLE);
                 }
             });
 
@@ -340,16 +363,14 @@ public class CuratorFragment extends WebViewFragment {
                     .positiveText(R.string.perform)
                     .negativeText(R.string.cancel)
                     .onPositive((dialog, which) -> {
-                        switch (group.getCheckedRadioButtonId()) {
-                            case R.id.radioButton:
-                                postact = "del";
-                                break;
-                            case R.id.radioButton2:
-                                postact = "mov";
-                                postarg = editText.getText().toString();
-                                break;
+                        final int selectedId = group.getCheckedRadioButtonId();
+                        if (selectedId == R.id.radioButton) {
+                            postact = "del";
+                        } else if (selectedId == R.id.radioButton2) {
+                            postact = "mov";
+                            postarg = editText.getText().toString();
                         }
-                        new PostTask().execute();
+                        asyncTask = new PostTask(CuratorFragment.this).execute();
 
                     })
                     .show();

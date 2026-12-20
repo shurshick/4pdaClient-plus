@@ -248,7 +248,7 @@ public class OpenFileDialog extends AlertDialog.Builder {
                 else
                     titleText = titleText.substring(2);
             }
-            title.setText("..." + titleText);
+            title.setText(getContext().getString(R.string.truncated_path, titleText));
         } else {
             title.setText(titleText);
         }
